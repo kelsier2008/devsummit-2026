@@ -12,7 +12,7 @@ gsap.registerPlugin(ScrollTrigger);
  */
 
 const listeners = new Set();
-let snapshot = { index: 0, activeTheme: 0, global: 0 };
+let snapshot = { index: 0, progress: 0, activeTheme: 0, global: 0 };
 
 export const storyStore = {
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -20,7 +20,12 @@ export const storyStore = {
 };
 
 function publish(next) {
-  if (next.index === snapshot.index && next.activeTheme === snapshot.activeTheme && Math.abs(next.global - snapshot.global) < 0.002) return;
+  if (
+    next.index === snapshot.index
+    && next.activeTheme === snapshot.activeTheme
+    && Math.abs(next.progress - snapshot.progress) < 0.004
+    && Math.abs(next.global - snapshot.global) < 0.002
+  ) return;
   snapshot = next;
   listeners.forEach((fn) => fn());
 }
@@ -160,7 +165,7 @@ export function startEngine({ world, audio }) {
     measure();
     if (world) world.update(story, dt);
     if (audio) audio.update(story);
-    publish({ index: story.index, activeTheme: world ? world.activeTheme : themeFromProgress(story), global: story.global });
+    publish({ index: story.index, progress: story.progress, activeTheme: world ? world.activeTheme : themeFromProgress(story), global: story.global });
   }
 
   function themeFromProgress(s) {

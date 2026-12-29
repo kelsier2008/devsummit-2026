@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Intro, Nav, StoryRail, Subtitles } from './components/Chrome.jsx';
 import CustomCursor from './components/CustomCursor.jsx';
-import { Hero, Marquee, About, Countdown, Themes, Merch, Timeline, Prizes, Sponsors, People, Faq, Footer } from './components/Sections.jsx';
+import { Hero, Marquee, About, Countdown, Themes, Merch, Timeline, Prizes, Sponsors, People, Faq, FinalBattle, Footer } from './components/Sections.jsx';
 import { startEngine, reducedMotion } from './engine.js';
 import { createAudio } from './audio.js';
 
@@ -76,6 +76,7 @@ export default function App() {
         <Sponsors />
         <People />
         <Faq />
+        <FinalBattle />
       </main>
       <Footer />
       <Subtitles />

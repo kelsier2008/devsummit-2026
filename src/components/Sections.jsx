@@ -153,18 +153,24 @@ export function Countdown() {
   );
 }
 
-/* ───────────────────────── 04 · Themes (Pinned 6-Character Guardian Showcase) ───────────────────────── */
+/* ───────────────────────── 04 · Themes (Circular 6-Theme Orbital Scroll Composition) ───────────────────────── */
 export function Themes() {
-  const { activeTheme: active } = useStory();
+  const { index, progress, activeTheme: active } = useStory();
   const ref = useRef(null);
   const jump = (i) => {
     const el = ref.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    const p = (i + 0.25) / THEMES.length;
+    const p = (i + 0.35) / THEMES.length;
     scrollToY(top + p * el.offsetHeight - window.innerHeight * 0.45);
   };
+
+  // Smooth scroll progress local to the Themes chapter (index 3)
+  const localP = index < 3 ? 0 : index > 3 ? 1 : progress;
+  const form = reducedMotion ? 1 : Math.min(1, localP / 0.14);
+  const wheelRot = reducedMotion ? -(active * 60) : -(localP * 300);
   const theme = THEMES[active] || THEMES[0];
+
   return (
     <section
       id="themes"
@@ -174,46 +180,90 @@ export function Themes() {
       style={{ '--theme-accent': theme.accent }}
     >
       <div className="container themes__sticky">
-        <div className="panel themes__panel">
-          <ChapterTag num="04" label="SIX FAILING FRONTS" />
-          <h2 id="themes-title" className="headline">Themes</h2>
-          <p className="muted">Six realms under siege. Choose your guardian and defend the front.</p>
-          <ol className="themes__list">
-            {THEMES.map((t, i) => (
-              <li key={t.title}>
-                <button
-                  type="button"
-                  className={i === active ? 'is-active' : ''}
-                  aria-current={i === active ? 'true' : undefined}
-                  style={{ '--item-accent': t.accent }}
-                  onClick={() => jump(i)}
-                >
-                  <span className="themes__idx">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="themes__item-text">
-                    <span className="themes__name">{t.title}</span>
-                    <span className="themes__guardian-mini">{t.guardian}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
+        <div className="themes__header">
+          <ChapterTag num="04" label="SIX FAILING FRONTS · ORBITAL WHEEL" />
+          <h2 id="themes-title" className="headline headline--center">Six realms, one convergence</h2>
         </div>
 
-        <article className="themes__stage" key={theme.title} aria-live="polite">
-          <div className="themes__visual">
-            <div className="themes__aura" aria-hidden="true" />
-            <img src={theme.art} alt={`${theme.guardian} — ${theme.title}`} />
-            <span className="themes__badge">FRONT {String(active + 1).padStart(2, '0')} / 06</span>
+        <div className="themes__layout">
+          {/* Circular 6-Theme Orbital Composition (all 6 themes visible together) */}
+          <div className="orbit-stage" aria-label="Interactive six-theme orbital wheel">
+            <div className="orbit-rings" aria-hidden="true" style={{ opacity: 0.35 + form * 0.65, transform: `scale(${0.75 + form * 0.25})` }}>
+              <span className="orbit-ring orbit-ring--outer" />
+              <span className="orbit-ring orbit-ring--inner" />
+            </div>
+
+            {/* Central Core showing active Guardian */}
+            <div className="orbit-core" key={theme.title}>
+              <div className="orbit-core__aura" aria-hidden="true" />
+              <img src={theme.art} alt={`${theme.guardian} — ${theme.title}`} />
+              <span className="orbit-core__num">0{active + 1} / 06</span>
+            </div>
+
+            {/* 6 Evenly Spaced Orbital Nodes (60° apart) */}
+            <div className="orbit-wheel" style={{ transform: `rotate(${wheelRot.toFixed(2)}deg)` }}>
+              {THEMES.map((t, i) => {
+                const angle = i * 60 - 90;
+                const nodeReveal = reducedMotion ? 1 : Math.min(1, Math.max(0, (localP - i * 0.018) / 0.12));
+                const radiusPct = 30 + nodeReveal * 70;
+                return (
+                  <div
+                    key={t.title}
+                    className={`orbit-slot${i === active ? ' is-active' : ''}`}
+                    style={{
+                      '--angle': `${angle}deg`,
+                      '--node-accent': t.accent,
+                      '--radius-scale': (radiusPct / 100).toFixed(3),
+                      opacity: Math.max(0.25, nodeReveal),
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="orbit-node"
+                      aria-current={i === active ? 'true' : undefined}
+                      onClick={() => jump(i)}
+                      style={{ transform: `rotate(${(-wheelRot).toFixed(2)}deg)` }}
+                      data-cursor="FOCUS"
+                    >
+                      <span className="orbit-node__avatar">
+                        <img src={t.art} alt="" aria-hidden="true" loading="lazy" />
+                      </span>
+                      <span className="orbit-node__meta">
+                        <span className="orbit-node__idx">0{i + 1}</span>
+                        <span className="orbit-node__title">{t.title}</span>
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <div className="themes__info">
+
+          {/* Focused Theme Dossier Card */}
+          <article className="panel themes__dossier" key={theme.title} aria-live="polite">
             <div className="themes__info-top">
               <p className="themes__guardian">{theme.guardian} <span>· {theme.archetype}</span></p>
               <span className="themes__icon"><Icon name={theme.icon} size={28} stroke={1.35} /></span>
             </div>
             <h3>{theme.title}</h3>
-            <p>{theme.desc}</p>
-          </div>
-        </article>
+            <p className="themes__desc">{theme.desc}</p>
+            <div className="themes__pills" role="tablist" aria-label="Jump to theme">
+              {THEMES.map((t, i) => (
+                <button
+                  key={t.title}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === active}
+                  className={i === active ? 'is-active' : ''}
+                  style={{ '--pill-accent': t.accent }}
+                  onClick={() => jump(i)}
+                >
+                  0{i + 1}
+                </button>
+              ))}
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   );
@@ -601,7 +651,122 @@ export function Faq() {
   );
 }
 
-/* ───────────────────────── 11 · Footer / Contact (Dawn Reboot) ───────────────────────── */
+/* ───────────────────────── 11 · Final Battle (Scroll-Controlled Epic Climax) ───────────────────────── */
+export function FinalBattle() {
+  const { index, progress } = useStory();
+  // Climax is chapter index 10 (0-based)
+  const p = index < 10 ? 0 : index > 10 ? 1 : progress;
+
+  // Phase curves (all driven smoothly by scroll)
+  const entrance = Math.min(1, p / 0.28);
+  const clash = Math.min(1, Math.max(0, (p - 0.26) / 0.30));
+  const blast = Math.min(1, Math.max(0, (p - 0.56) / 0.22));
+  const resolve = Math.min(1, Math.max(0, (p - 0.78) / 0.22));
+
+  // Screen-filling supernova peaks around p = 0.74 then gracefully fades into resolution
+  const flashOpacity = blast < 1 ? Math.pow(blast, 2.2) * 0.96 : Math.max(0, (1 - resolve * 1.15) * 0.96);
+  const fightersOpacity = Math.max(0, entrance * (1 - Math.max(0, (p - 0.68) / 0.16)));
+
+  const phaseLabel = p < 0.28
+    ? 'PHASE 01 // CONVERGENCE ON THE CITADEL'
+    : p < 0.56
+      ? 'PHASE 02 // THUNDER, ILLUSION & OBSIDIAN CLASH'
+      : p < 0.78
+        ? 'PHASE 03 // SINGULARITY DETONATION'
+        : 'PHASE 04 // AFTERMATH & REBIRTH';
+
+  return (
+    <section id="climax" className="chapter climax" aria-labelledby="climax-title">
+      <div className="climax__sticky">
+        {/* Dramatic Battlefield Backdrop */}
+        <div
+          className="climax__bg"
+          aria-hidden="true"
+          style={{
+            transform: `scale(${(1.04 + p * 0.14).toFixed(3)})`,
+            opacity: Math.max(0.15, 0.72 * (1 - resolve * 0.7)),
+          }}
+        />
+
+        {/* HUD Phase Indicator */}
+        <div className="climax__hud">
+          <p className="chapter-tag"><span className="chapter-tag__num">11</span><span className="chapter-tag__sep">//</span><span>{phaseLabel}</span></p>
+          <h2 id="climax-title" className="sr-only">The Final Battle</h2>
+          <div className="climax__progress" aria-hidden="true"><span style={{ transform: `scaleX(${p.toFixed(3)})` }} /></div>
+        </div>
+
+        {/* Character Entrances & Energy Collision Arena */}
+        <div className="climax__arena" style={{ opacity: fightersOpacity.toFixed(3) }}>
+          {/* Left Flank: Storm Vanguard (Thor-inspired) + Astral Illusionist (Loki-inspired) */}
+          <div
+            className="climax__fighter climax__fighter--thor"
+            style={{ transform: `translate3d(${((1 - entrance) * -42).toFixed(1)}%, ${(Math.sin(p * 12) * 1.5).toFixed(1)}%, 0) scale(${(0.92 + clash * 0.08).toFixed(3)})` }}
+          >
+            <img src="/art/storm-vanguard.jpg" alt="Storm Vanguard — Thunder Warrior" />
+            <span className="climax__tag climax__tag--blue">STORM VANGUARD</span>
+          </div>
+
+          <div
+            className="climax__fighter climax__fighter--loki"
+            style={{ transform: `translate3d(${((1 - entrance) * -28).toFixed(1)}%, ${((1 - entrance) * 14).toFixed(1)}%, 0) scale(${(0.88 + clash * 0.08).toFixed(3)})` }}
+          >
+            <img src="/art/astral-sorcerer.jpg" alt="Astral Illusionist — Golden Mandala Mage" />
+            <span className="climax__tag climax__tag--gold">ASTRAL ILLUSIONIST</span>
+          </div>
+
+          {/* Right Flank: Doomsday Sovereign (Antagonist) */}
+          <div
+            className="climax__fighter climax__fighter--doom"
+            style={{ transform: `translate3d(${((1 - entrance) * 42).toFixed(1)}%, ${(Math.cos(p * 10) * 1.5).toFixed(1)}%, 0) scale(${(0.94 + clash * 0.08).toFixed(3)})` }}
+          >
+            <img src="/art/warden.jpg" alt="Doomsday Sovereign — Obsidian Antagonist" />
+            <span className="climax__tag climax__tag--crimson">DOOMSDAY SOVEREIGN</span>
+          </div>
+
+          {/* Colliding Energy Beams & Lightning */}
+          <div className="climax__beams" aria-hidden="true" style={{ opacity: clash.toFixed(3) }}>
+            <span className="beam beam--lightning" style={{ transform: `scaleX(${clash.toFixed(3)})` }} />
+            <span className="beam beam--arcane" style={{ transform: `scaleX(${clash.toFixed(3)})` }} />
+            <span className="beam beam--doom" style={{ transform: `scaleX(${clash.toFixed(3)})` }} />
+            <span
+              className="climax__core"
+              style={{ transform: `translate(-50%, -50%) scale(${(0.4 + clash * 1.1 + blast * 3.8).toFixed(3)})` }}
+            />
+          </div>
+        </div>
+
+        {/* Multi-Ring Expanding Shockwave & Screen-Filling Supernova Climax */}
+        <div className="climax__shockwaves" aria-hidden="true" style={{ opacity: blast > 0 ? Math.max(0, 1 - resolve) : 0 }}>
+          <span className="shockwave shockwave--1" style={{ transform: `translate(-50%, -50%) scale(${(0.1 + blast * 4.5).toFixed(3)})` }} />
+          <span className="shockwave shockwave--2" style={{ transform: `translate(-50%, -50%) scale(${(0.05 + blast * 3.2).toFixed(3)})` }} />
+        </div>
+        <div className="climax__supernova" aria-hidden="true" style={{ opacity: flashOpacity.toFixed(3) }} />
+
+        {/* Phase 4: Satisfying Visual Resolution into DevSummit Closing Reveal */}
+        <div
+          className="climax__resolution"
+          style={{
+            opacity: resolve.toFixed(3),
+            transform: `translateY(${((1 - resolve) * 32).toFixed(1)}px)`,
+            pointerEvents: resolve > 0.35 ? 'auto' : 'none',
+          }}
+        >
+          <p className="chapter-tag"><span className="chapter-tag__num">12</span><span className="chapter-tag__sep">//</span><span>THE STORM BREAKS · NEW DAWN</span></p>
+          <h3 className="headline headline--center">The world survived.<br />Now build the future.</h3>
+          <p className="lede lede--center">24 hours. 6 realms. ₹11,00,000 in prizes at Jagannath University, Jaipur.</p>
+          <div className="footer__actions">
+            <Ext className="btn btn--primary btn--lg btn--pill" href={REGISTER_URL}>Register for DevSummit 2026</Ext>
+            <button type="button" className="btn btn--ghost btn--lg btn--pill" onClick={() => scrollToTarget('#contact')}>
+              Contacts &amp; Resources
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── 12 · Footer / Contact (Dawn Reboot) ───────────────────────── */
 function Contact({ name, phone }) {
   return (
     <li>

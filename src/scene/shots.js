@@ -74,13 +74,21 @@ export const SHOTS = {
   // Glide toward the dark horizon as the atmosphere clears for FAQ.
   horizon(p, pos, look) {
     const t = ease(p);
-    pos.set(0, lerp(10.5, 5.2, t), lerp(-300, -330, t));
-    look.set(0, lerp(10, 4.2, t), -460);
+    pos.set(0, lerp(10.5, 5.8, t), lerp(-300, -330, t));
+    look.set(0, lerp(10, 4.5, t), -460);
   },
-  // Dawn: the emerald-gold new sun rises over the rebooted world.
+  // Climax: dramatic battlefield push-in, banking orbit, and supernova shockwave camera shake.
+  climax(p, pos, look) {
+    const t = ease(p);
+    const shake = p > 0.35 && p < 0.78 ? Math.sin(p * 110) * 0.45 * (1 - Math.abs(p - 0.62) * 3) : 0;
+    const bank = Math.sin(t * Math.PI) * 6.5;
+    pos.set(bank + shake, lerp(5.8, 3.2, t) + shake * 0.5, lerp(-330, -365, t));
+    look.set(0, lerp(4.5, 6.0, t), -460);
+  },
+  // Dawn: the warm gold & emerald new sun rises over the rebooted world.
   dawn(p, pos, look) {
     const t = ease(p);
-    pos.set(0, lerp(4.8, 3.0, t), lerp(-332, -352, t));
-    look.set(0, lerp(4.2, 9.5, t), -460);
+    pos.set(0, lerp(3.4, 3.0, t), lerp(-365, -385, t));
+    look.set(0, lerp(5.2, 9.5, t), -470);
   },
 };

@@ -881,14 +881,26 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
       if (ch && ch.accent) targetAccent.set(ch.accent);
       if (ch && ch.accent2) targetAccent2.set(ch.accent2);
       // Dynamic per-theme accent shift inside the Monoliths chapter
-      const THEME_COLORS = ['#72e8a8', '#22c55e', '#ff6b4a', '#f4c430', '#4cc9f0', '#34d399'];
+      const THEME_COLORS = ['#10e08a', '#22c55e', '#e63946', '#f4c430', '#38bdf8', '#f59e0b'];
       if (ch.shot === 'monoliths') {
-        targetAccent.set(THEME_COLORS[shotOut.activeTheme] || '#72e8a8');
+        targetAccent.set(THEME_COLORS[shotOut.activeTheme] || '#f4c430');
       }
-      const colorK = Math.min(1, dt * 2.6);
+      // Climax chapter shifts from Electric Blue -> Crimson -> Supernova Gold
+      if (ch.shot === 'climax') {
+        if (story.progress < 0.35) { targetAccent.set('#38bdf8'); targetAccent2.set('#e63946'); }
+        else if (story.progress < 0.65) { targetAccent.set('#e63946'); targetAccent2.set('#f4c430'); }
+        else { targetAccent.set('#fde047'); targetAccent2.set('#f97316'); }
+      }
+      const colorK = Math.min(1, dt * 3.2);
       uniforms.uEmerald.value.lerp(targetAccent, colorK);
       uniforms.uEmber.value.lerp(targetAccent2, colorK);
-      uniforms.uPhosphor.value.lerp(basePhosphor.clone().lerp(targetAccent, 0.55), colorK);
+      uniforms.uPhosphor.value.lerp(basePhosphor.clone().lerp(targetAccent, 0.65), colorK);
+      // Subtle atmospheric fog tint so each chapter genuinely has its own color atmosphere
+      scene.fog.color.setRGB(
+        0.025 + uniforms.uEmerald.value.r * 0.04,
+        0.025 + uniforms.uEmerald.value.g * 0.04,
+        0.03 + uniforms.uEmerald.value.b * 0.045,
+      );
 
       // Gothic Doomsday Castle + Live Storm Lightning (peaks in Hero, dissolves into Descent)
       const castleTarget = ch.shot === 'orbit' ? Math.max(0.2, 1 - story.progress * 0.55) : ch.shot === 'descent' ? Math.max(0, 1 - story.progress * 2.4) : 0;
@@ -913,7 +925,7 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
       uniforms.uCity.value += (cityTarget - uniforms.uCity.value) * Math.min(1, dt * 3);
       cityMesh.visible = uniforms.uCity.value > 0.01;
       plasmaPillars.visible = cityMesh.visible;
-      uniforms.uDawn.value = shot === 'dawn' ? story.progress : shot === 'horizon' ? story.progress * 0.25 : 0;
+      uniforms.uDawn.value = shot === 'dawn' ? story.progress : shot === 'climax' ? Math.max(0, (story.progress - 0.58) / 0.42) * 0.85 : shot === 'horizon' ? story.progress * 0.2 : 0;
 
       // Holographic Cyber-Warden visibility & animation (peaks in descent/Initiation)
       const wardenTarget = shot === 'descent' ? 0.95 : shot === 'orbit' ? story.progress * 0.35 : shot === 'pole' ? Math.max(0, 1 - story.progress * 2.2) : 0;

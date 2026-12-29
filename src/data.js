@@ -57,7 +57,7 @@ export const THEMES = [
     guardian: 'Arc Sentinel',
     archetype: 'Autonomous Cyber Sovereign',
     art: '/art/sentinel.jpg',
-    accent: '#ff6b4a',
+    accent: '#e63946',
   },
   {
     title: 'Open Innovation',
@@ -75,7 +75,7 @@ export const THEMES = [
     guardian: 'Storm Vanguard',
     archetype: 'Wielder of the Runic Storm',
     art: '/art/storm-vanguard.jpg',
-    accent: '#4cc9f0',
+    accent: '#38bdf8',
   },
   {
     title: 'Green Tech',
@@ -84,7 +84,7 @@ export const THEMES = [
     guardian: 'Solar Guardian',
     archetype: 'Winged Eco-Cosmic Protector',
     art: '/art/solar-guardian.jpg',
-    accent: '#34d399',
+    accent: '#f59e0b',
   },
 ];
 
