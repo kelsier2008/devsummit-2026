@@ -693,29 +693,50 @@ export function FinalBattle() {
     resize();
     window.addEventListener('resize', resize);
 
-    // Pre-seeded 240 radial burst particles + ambient drifting embers
-    const palette = ['#38bdf8', '#f4c430', '#e63946', '#10e08a', '#fef08a'];
-    const particles = Array.from({ length: 240 }, (_, i) => {
-      const a = (i / 240) * Math.PI * 2 + (Math.sin(i * 19.7) * 0.3);
-      const speed = 0.22 + ((i * 73) % 100) / 100 * 0.95;
+    // 520 radial burst particles + ambient drifting stardust
+    const palette = ['#38bdf8', '#e0f2fe', '#f4c430', '#e63946', '#10e08a', '#fb923c', '#fef08a'];
+    const particles = Array.from({ length: 520 }, (_, i) => {
+      const a = (i / 520) * Math.PI * 2 + Math.sin(i * 19.7) * 0.35;
+      const speed = 0.14 + (((i * 73) % 100) / 100) * 1.08;
       return {
         angle: a,
         speed,
-        size: 1.2 + ((i * 31) % 10) * 0.32,
+        size: 1.0 + ((i * 31) % 12) * 0.28,
         color: palette[i % palette.length],
         phase: (i * 1.73) % 6.28,
+        streak: i % 3 === 0,
       };
     });
 
-    const drawLightning = (x0, y0, x1, y1, color, width, jitter, t) => {
-      const steps = 14;
+    // 160 beam-stream particles racing continuously along the 3 lasers
+    const beamParticles = Array.from({ length: 160 }, (_, i) => ({
+      beam: i % 3, // 0 = blue, 1 = gold/emerald, 2 = crimson
+      offset: ((i * 37) % 100) / 100,
+      speed: 0.55 + (((i * 29) % 100) / 100) * 0.9,
+      spread: (((i * 53) % 100) / 100 - 0.5) * 34,
+      size: 1.1 + ((i * 17) % 8) * 0.3,
+      phase: (i * 2.13) % 6.28,
+    }));
+
+    // 60 swirling collision sparks whipping off the impact core
+    const coreSparks = Array.from({ length: 60 }, (_, i) => ({
+      angle: (i / 60) * Math.PI * 2,
+      speed: 1.8 + ((i * 41) % 10) * 0.28,
+      radius: 26 + ((i * 61) % 90),
+      color: palette[i % palette.length],
+      size: 1.2 + (i % 3) * 0.6,
+    }));
+
+    const drawLightning = (x0, y0, x1, y1, color, width, jitter, t, freq = 34) => {
+      const steps = 16;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       for (let i = 1; i < steps; i++) {
         const k = i / steps;
         const bx = x0 + (x1 - x0) * k;
         const by = y0 + (y1 - y0) * k;
-        const off = Math.sin(t * 28 + i * 4.7) * jitter * Math.sin(k * Math.PI);
+        const wave = Math.sin(t * freq + i * 4.7) + 0.5 * Math.cos(t * (freq * 1.4) - i * 3.1);
+        const off = wave * jitter * Math.sin(k * Math.PI);
         ctx.lineTo(bx, by + off);
       }
       ctx.lineTo(x1, y1);
@@ -735,7 +756,7 @@ export function FinalBattle() {
       ctx.clearRect(0, 0, w, h);
       const cx = w * 0.5;
       const cy = h * 0.5;
-      const maxR = Math.hypot(w, h) * 0.55;
+      const maxR = Math.hypot(w, h) * 0.58;
 
       const beamP = smoothstep(0.04, 0.44, cur);
       const impactP = smoothstep(0.36, 0.62, cur);
@@ -746,36 +767,75 @@ export function FinalBattle() {
 
       ctx.globalCompositeOperation = 'lighter';
 
-      // 1. Live crackling energy attack beams (Electric Blue, Molten Gold, Crimson)
+      // 1. Live crackling multi-strand energy lasers + 160 racing beam particles
       if (beamP > 0.01 && fadeBeams > 0.01) {
-        ctx.save();
-        ctx.globalAlpha = beamP * fadeBeams;
-        const leftX = w * 0.02;
-        const rightX = w * 0.98;
+        const bAlpha = beamP * fadeBeams;
+        const leftX = w * 0.01;
+        const rightX = w * 0.99;
         const tipL = leftX + (cx - leftX) * beamP;
         const tipR = rightX - (rightX - cx) * beamP;
+        const pulseW = 1 + 0.25 * Math.sin(t * 24);
 
-        // Electric Sapphire Thunder Bolt (left -> center)
-        ctx.shadowBlur = 24;
+        ctx.save();
+        ctx.globalAlpha = bAlpha;
+
+        // Electric Sapphire Thunder Laser (left -> center)
+        ctx.shadowBlur = 26;
         ctx.shadowColor = '#38bdf8';
-        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#38bdf8', 5.5, 24, t);
-        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#e0f2fe', 2.0, 18, t + 0.2);
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#38bdf8', 6.0 * pulseW, 24, t, 36);
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#7dd3fc', 2.8, 32, t + 0.7, 44);
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#ffffff', 1.6, 14, t + 0.2, 36);
 
-        // Swirling Golden-Emerald Arcane Arc (lower-left -> center)
+        // Swirling Golden-Emerald Arcane Laser (lower-left -> center)
         ctx.shadowColor = '#f4c430';
-        drawLightning(leftX + w * 0.04, cy + h * 0.1, tipL, cy + 4, '#f4c430', 3.8, 28, t * 0.8 + 1.3);
-        drawLightning(leftX + w * 0.04, cy + h * 0.1, tipL, cy + 4, '#10e08a', 1.6, 20, t * 0.9 + 2.1);
+        drawLightning(leftX + w * 0.03, cy + h * 0.1, tipL, cy + 4, '#f4c430', 4.4 * pulseW, 26, t * 0.9 + 1.3, 30);
+        drawLightning(leftX + w * 0.03, cy + h * 0.1, tipL, cy + 4, '#10e08a', 2.2, 34, t * 1.1 + 2.1, 38);
 
-        // Crimson-Orange Doomsday Beam (right -> center)
+        // Crimson-Orange Doomsday Laser (right -> center)
         ctx.shadowColor = '#dc2626';
-        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#dc2626', 6.5, 22, t * 1.1 + 3.4);
-        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fde047', 2.2, 14, t * 1.1 + 3.9);
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#dc2626', 7.0 * pulseW, 22, t * 1.1 + 3.4, 38);
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fb923c', 3.2, 30, t * 1.3 + 1.8, 46);
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fef08a', 1.8, 12, t * 1.1 + 3.9, 38);
         ctx.restore();
+
+        // 160 energetic particles & spark streaks racing along the 3 lasers
+        for (let i = 0; i < beamParticles.length; i++) {
+          const bp = beamParticles[i];
+          const prog = (bp.offset + t * bp.speed) % 1;
+          const k = prog * beamP;
+          let sx, sy, ex, ey, col;
+          if (bp.beam === 0) {
+            sx = leftX; sy = cy - h * 0.06; ex = cx; ey = cy;
+            col = i % 2 === 0 ? '#38bdf8' : '#e0f2fe';
+          } else if (bp.beam === 1) {
+            sx = leftX + w * 0.03; sy = cy + h * 0.1; ex = cx; ey = cy + 4;
+            col = i % 2 === 0 ? '#f4c430' : '#10e08a';
+          } else {
+            sx = rightX; sy = cy - h * 0.02; ex = cx; ey = cy;
+            col = i % 2 === 0 ? '#e63946' : '#fef08a';
+          }
+          const px = sx + (ex - sx) * k;
+          const py = sy + (ey - sy) * k + Math.sin(t * 14 + bp.phase + prog * 8) * bp.spread * Math.sin(prog * Math.PI);
+          const dir = bp.beam === 2 ? -1 : 1;
+          ctx.globalAlpha = bAlpha * (0.45 + 0.55 * Math.sin(prog * Math.PI));
+          ctx.strokeStyle = col;
+          ctx.lineWidth = bp.size;
+          ctx.beginPath();
+          ctx.moveTo(px - dir * (10 + bp.speed * 10), py);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(px, py, bp.size * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
       }
 
-      // 2. Central Singularity Impact Core + Expanding Shockwave Rings
+      // 2. Central Singularity Impact Core + 60 Swirling Collision Sparks
       if (impactP > 0.01) {
-        const coreR = (18 + impactP * 68 + flashIn * 140) * (1 - flashOut * 0.65);
+        const coreR = (20 + impactP * 72 + flashIn * 145) * (1 - flashOut * 0.65);
         const coreAlpha = impactP * (1 - flashOut * 0.88);
         if (coreAlpha > 0.01 && coreR > 1) {
           const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
@@ -787,16 +847,31 @@ export function FinalBattle() {
           ctx.beginPath();
           ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
           ctx.fill();
+
+          // Swirling sparks shedding off the collision core
+          for (let i = 0; i < coreSparks.length; i++) {
+            const sp = coreSparks[i];
+            const a = sp.angle + t * sp.speed;
+            const r = (sp.radius * (0.4 + impactP * 0.9)) * (0.85 + 0.25 * Math.sin(t * 9 + i));
+            const sx = cx + Math.cos(a) * r;
+            const sy = cy + Math.sin(a) * r;
+            ctx.fillStyle = sp.color;
+            ctx.globalAlpha = coreAlpha * 0.9;
+            ctx.beginPath();
+            ctx.arc(sx, sy, sp.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
         }
       }
 
       // Expanding multi-color shockwave rings
       if (burstP > 0.01 && burstP < 0.98) {
-        const ringAlpha = (1 - burstP) * 0.7;
+        const ringAlpha = (1 - burstP) * 0.72;
         [
-          { r: burstP * maxR * 1.1, col: '#f4c430', lw: 3 },
-          { r: burstP * maxR * 0.82, col: '#38bdf8', lw: 2 },
-          { r: burstP * maxR * 0.58, col: '#e63946', lw: 1.5 },
+          { r: burstP * maxR * 1.12, col: '#f4c430', lw: 3 },
+          { r: burstP * maxR * 0.84, col: '#38bdf8', lw: 2.2 },
+          { r: burstP * maxR * 0.58, col: '#e63946', lw: 1.6 },
         ].forEach(({ r, col, lw }) => {
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -808,20 +883,31 @@ export function FinalBattle() {
         ctx.globalAlpha = 1;
       }
 
-      // 3. 240 Exploding Energy Particles -> Tranquil Drifting Stardust
-      if (impactP > 0.05) {
+      // 3. 520 Exploding Energy Particles & Velocity Streaks -> Tranquil Drifting Stardust
+      if (impactP > 0.04) {
+        const streakLen = (1 - burstP) * 24 * impactP;
         for (let i = 0; i < particles.length; i++) {
           const pt = particles[i];
-          const dist = (impactP * 0.14 + burstP * pt.speed) * maxR;
-          const driftX = Math.cos(t * 0.7 + pt.phase) * 14 * burstP;
-          const driftY = Math.sin(t * 0.6 + pt.phase) * 14 * burstP - burstP * 28;
-          const px = cx + Math.cos(pt.angle) * dist + driftX;
-          const py = cy + Math.sin(pt.angle) * dist + driftY;
-          const alpha = Math.min(1, impactP * 1.3) * (0.35 + 0.55 * (1 - burstP * 0.5));
-          ctx.fillStyle = pt.color;
+          const dist = (impactP * 0.12 + burstP * pt.speed) * maxR;
+          const cosA = Math.cos(pt.angle);
+          const sinA = Math.sin(pt.angle);
+          const driftX = Math.cos(t * 0.75 + pt.phase) * 16 * burstP;
+          const driftY = Math.sin(t * 0.65 + pt.phase) * 16 * burstP - burstP * 32;
+          const px = cx + cosA * dist + driftX;
+          const py = cy + sinA * dist + driftY;
+          const alpha = Math.min(1, impactP * 1.4) * (0.38 + 0.58 * (1 - burstP * 0.45));
           ctx.globalAlpha = alpha;
+          if (pt.streak && streakLen > 2) {
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = pt.size * 0.85;
+            ctx.beginPath();
+            ctx.moveTo(px - cosA * streakLen, py - sinA * streakLen);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          }
+          ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(px, py, pt.size * (1 + (1 - burstP) * 0.7), 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (1 + (1 - burstP) * 0.65), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
