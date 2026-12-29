@@ -10,16 +10,16 @@ const ease = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export const SHOTS = {
-  // Hero: the fractured planet hangs in space with orbital rings and slow cinematic drift.
+  // Hero: centered dramatic approach toward the Gothic Doomsday Castle under storm lightning.
   orbit(p, pos, look) {
     const t = ease(p);
-    pos.set(lerp(-6.2, -2.8, t), lerp(0.8, 2.1, t), lerp(18.5, 13.5, t));
-    look.set(lerp(-4.8, -1.6, t), lerp(0.1, 0.4, t), 0);
+    pos.set(lerp(0, 0.8, t), lerp(1.6, 2.5, t), lerp(20.5, 11.5, t));
+    look.set(0, lerp(1.4, 2.0, t), -14);
   },
-  // Dive past the planetary limb toward the towering holographic Warden & ruined city edge.
+  // Dive past the storm castle toward the towering holographic Warden & ruined city edge.
   descent(p, pos, look) {
     const t = ease(p);
-    pos.set(lerp(-1.2, 4.2, t), lerp(2.6, 4.8, t), lerp(11.5, -2.5, t));
+    pos.set(lerp(-0.6, 4.2, t), lerp(2.6, 4.8, t), lerp(10.5, -2.5, t));
     look.set(lerp(-2.0, -2.6, t), lerp(1.5, 2.5, t), lerp(-10, WARDEN_POS.z, t));
   },
   // Sweep over the ruined megacity straight toward the hovering SENTINEL AI Sovereign.

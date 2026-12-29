@@ -99,7 +99,7 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(COLORS.void, 0.017);
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
-  camera.position.set(-6.2, 0.8, 18.5);
+  camera.position.set(0, 1.6, 20.5);
 
   const uniforms = {
     uTime: { value: 0 },
@@ -163,8 +163,86 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
     return pts;
   })();
 
+  // ───────────────────────── Gothic Doomsday Castle + Live 3D Lightning (Hero) ─────────────────────────
+  const castleGroup = new THREE.Group();
+  castleGroup.position.set(0, 1.2, -14);
+  scene.add(castleGroup);
+  const castleHeroMat = (() => {
+    const tex = loadTex('/art/castle-hero.jpg');
+    const g = track(new THREE.PlaneGeometry(58, 32.6));
+    const m = track(new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: tex },
+        uTime: uniforms.uTime,
+        uEmerald: uniforms.uEmerald,
+        uOpacity: { value: 1.0 },
+        uFlash: { value: 0.0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D uMap;
+        uniform float uTime, uOpacity, uFlash;
+        uniform vec3 uEmerald;
+        varying vec2 vUv;
+        void main() {
+          vec3 col = texture2D(uMap, vUv).rgb;
+          // live storm flash illuminates clouds and spires
+          float skyMask = smoothstep(0.32, 0.92, vUv.y);
+          col += (uEmerald * 0.42 + vec3(0.75, 0.95, 0.88) * 0.25) * uFlash * skyMask;
+          // rolling volumetric emerald mist near the valley floor
+          float mist = smoothstep(0.38, 0.04, vUv.y) * (0.5 + 0.5 * sin(vUv.x * 7.0 + uTime * 0.45));
+          col += uEmerald * mist * 0.09;
+          // cinematic edge vignette so the castle melts cleanly into obsidian space
+          float ex = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
+          float ey = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+          float a = ex * ey * uOpacity;
+          gl_FragColor = vec4(col * a, a);
+        }`,
+    }));
+    castleGroup.add(new THREE.Mesh(g, m));
+    return m;
+  })();
+
+  // Live 3D branching lightning forks striking above the castle spires
+  const bolts = [];
+  {
+    const makeBolt = (startX, startY, endX, endY, z) => {
+      const segs = [];
+      const steps = 11;
+      let px = startX, py = startY;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const nx = startX + (endX - startX) * t + (i < steps ? (rand() - 0.5) * 3.2 : 0);
+        const ny = startY + (endY - startY) * t;
+        segs.push(new THREE.Vector3(px, py, z), new THREE.Vector3(nx, ny, z));
+        // occasional fork branch
+        if (i > 2 && i < steps - 2 && rand() < 0.45) {
+          segs.push(new THREE.Vector3(nx, ny, z), new THREE.Vector3(nx + (rand() - 0.5) * 3.8, ny - 2.2 - rand() * 2.0, z));
+        }
+        px = nx; py = ny;
+      }
+      const g = track(new THREE.BufferGeometry().setFromPoints(segs));
+      const m = track(new THREE.LineBasicMaterial({
+        color: COLORS.phosphor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      const line = new THREE.LineSegments(g, m);
+      castleGroup.add(line);
+      return { line, mat: m, phase: rand() * 10 };
+    };
+    bolts.push(
+      makeBolt(-11, 15, -4.5, 2.5, 0.6),
+      makeBolt(10.5, 15, 4.2, 3.0, 0.6),
+      makeBolt(-2.5, 16, 1.2, 4.5, 0.8),
+    );
+  }
+
   // ───────────────────────── Fractured Planet + Orbital Telemetry Rings ─────────────────────────
   const planet = new THREE.Group();
+  planet.position.set(11, -3, -24);
   scene.add(planet);
   {
     const g = track(new THREE.SphereGeometry(PLANET_RADIUS, mobile ? 64 : 128, mobile ? 48 : 96));
@@ -802,10 +880,31 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
       const ch = story.chapters[story.index];
       if (ch && ch.accent) targetAccent.set(ch.accent);
       if (ch && ch.accent2) targetAccent2.set(ch.accent2);
+      // Dynamic per-theme accent shift inside the Monoliths chapter
+      const THEME_COLORS = ['#72e8a8', '#22c55e', '#ff6b4a', '#f4c430', '#4cc9f0', '#34d399'];
+      if (ch.shot === 'monoliths') {
+        targetAccent.set(THEME_COLORS[shotOut.activeTheme] || '#72e8a8');
+      }
       const colorK = Math.min(1, dt * 2.6);
       uniforms.uEmerald.value.lerp(targetAccent, colorK);
       uniforms.uEmber.value.lerp(targetAccent2, colorK);
       uniforms.uPhosphor.value.lerp(basePhosphor.clone().lerp(targetAccent, 0.55), colorK);
+
+      // Gothic Doomsday Castle + Live Storm Lightning (peaks in Hero, dissolves into Descent)
+      const castleTarget = ch.shot === 'orbit' ? Math.max(0.2, 1 - story.progress * 0.55) : ch.shot === 'descent' ? Math.max(0, 1 - story.progress * 2.4) : 0;
+      castleHeroMat.uniforms.uOpacity.value += (castleTarget - castleHeroMat.uniforms.uOpacity.value) * Math.min(1, dt * 4);
+      castleGroup.visible = castleHeroMat.uniforms.uOpacity.value > 0.01;
+      if (castleGroup.visible) {
+        // periodic realistic storm flash pulse
+        const s1 = Math.pow(Math.max(0, Math.sin(time * 0.95) * Math.sin(time * 3.7)), 14);
+        const s2 = Math.pow(Math.max(0, Math.sin(time * 0.62 + 2.1) * Math.sin(time * 5.3)), 18);
+        const flash = reducedMotion ? 0 : Math.min(1, (s1 + s2) * 1.6);
+        castleHeroMat.uniforms.uFlash.value = flash;
+        bolts.forEach((b, i) => {
+          const bf = reducedMotion ? 0 : Math.pow(Math.max(0, Math.sin(time * (0.8 + i * 0.25) + b.phase) * Math.sin(time * (4.3 + i))), 18);
+          b.mat.opacity = Math.min(0.95, bf * 2.2 * castleHeroMat.uniforms.uOpacity.value);
+        });
+      }
 
       const g = story.global;
       uniforms.uCorruption.value = 1 - Math.min(1, Math.max(0, (g - 0.08) / 0.82));

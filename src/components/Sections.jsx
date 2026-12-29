@@ -20,46 +20,45 @@ function ChapterTag({ num, label }) {
   );
 }
 
-/* ───────────────────────── 01 · Hero ───────────────────────── */
+/* ───────────────────────── 01 · Hero (Centered Doomsday Castle) ───────────────────────── */
 export function Hero() {
   return (
     <section id="top" className="chapter hero" aria-labelledby="hero-title">
-      <div className="container hero__inner">
-        <ChapterTag num="01" label="PROTOCOL · 1–2 MAY 2026 · JAIPUR" />
-        <h1 id="hero-title" className="wordmark">
-          <span className="wordmark__name" data-text="DEVSUMMIT">DEVSUMMIT</span>
+      <div className="container hero__inner hero__inner--center">
+        <ChapterTag num="01" label="1–2 MAY 2026 · JAGANNATH UNIVERSITY, JAIPUR" />
+        <h1 id="hero-title" className="wordmark wordmark--center">
+          <span className="wordmark__name" data-text="DevSummit">DevSummit</span>
           <span className="wordmark__year">2026</span>
         </h1>
         <p className="hero__tagline">{EVENT.tagline}</p>
 
-        <dl className="hero__facts">
+        <dl className="hero__facts hero__facts--center">
           <div className="hero__fact">
-            <dt><Icon name="calendar" size={15} /> Date</dt>
+            <dt><Icon name="calendar" size={14} /> Date</dt>
             <dd>{EVENT.date}</dd>
           </div>
           <div className="hero__fact">
-            <dt><Icon name="pin" size={15} /> Venue</dt>
+            <dt><Icon name="pin" size={14} /> Venue</dt>
             <dd><Ext href={MAP_URL}>{EVENT.venue}</Ext></dd>
+          </div>
+          <div className="hero__fact">
+            <dt><span className="status__dot" aria-hidden="true" /> Status</dt>
+            <dd className="hero__status-val">{EVENT.registrationStatus} · {EVENT.registrationDate}</dd>
           </div>
         </dl>
 
-        <div className="hero__cta">
-          <Ext className="btn btn--primary btn--lg" href={REGISTER_URL}>Register now</Ext>
+        <div className="hero__cta hero__cta--center">
+          <Ext className="btn btn--primary btn--lg btn--pill" href={REGISTER_URL}>Register now</Ext>
           <button
             type="button"
-            className="btn btn--ghost btn--lg"
+            className="btn btn--ghost btn--lg btn--pill"
             onClick={() => scrollToTarget('#about')}
           >
-            Begin mission
+            Enter the storm
           </button>
-          <p className="status">
-            <span className="status__dot" aria-hidden="true" />
-            <span>{EVENT.registrationStatus}</span>
-            <span className="status__date">· {EVENT.registrationDate}</span>
-          </p>
         </div>
       </div>
-      <p className="scroll-cue" aria-hidden="true"><span />Scroll to dive</p>
+      <p className="scroll-cue scroll-cue--center" aria-hidden="true"><span />Scroll to enter</p>
     </section>
   );
 }
@@ -154,7 +153,7 @@ export function Countdown() {
   );
 }
 
-/* ───────────────────────── 04 · Themes (Pinned 3D Monoliths) ───────────────────────── */
+/* ───────────────────────── 04 · Themes (Pinned 6-Character Guardian Showcase) ───────────────────────── */
 export function Themes() {
   const { activeTheme: active } = useStory();
   const ref = useRef(null);
@@ -167,12 +166,18 @@ export function Themes() {
   };
   const theme = THEMES[active] || THEMES[0];
   return (
-    <section id="themes" ref={ref} className="chapter themes" aria-labelledby="themes-title">
+    <section
+      id="themes"
+      ref={ref}
+      className="chapter themes"
+      aria-labelledby="themes-title"
+      style={{ '--theme-accent': theme.accent }}
+    >
       <div className="container themes__sticky">
         <div className="panel themes__panel">
           <ChapterTag num="04" label="SIX FAILING FRONTS" />
           <h2 id="themes-title" className="headline">Themes</h2>
-          <p className="muted">Choose the front your squad will defend before collapse.</p>
+          <p className="muted">Six realms under siege. Choose your guardian and defend the front.</p>
           <ol className="themes__list">
             {THEMES.map((t, i) => (
               <li key={t.title}>
@@ -180,36 +185,49 @@ export function Themes() {
                   type="button"
                   className={i === active ? 'is-active' : ''}
                   aria-current={i === active ? 'true' : undefined}
+                  style={{ '--item-accent': t.accent }}
                   onClick={() => jump(i)}
                 >
                   <span className="themes__idx">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="themes__name">{t.title}</span>
+                  <span className="themes__item-text">
+                    <span className="themes__name">{t.title}</span>
+                    <span className="themes__guardian-mini">{t.guardian}</span>
+                  </span>
                 </button>
               </li>
             ))}
           </ol>
         </div>
 
-        <article className="themes__detail" key={theme.title} aria-live="polite">
-          <div className="themes__detail-head">
+        <article className="themes__stage" key={theme.title} aria-live="polite">
+          <div className="themes__visual">
+            <div className="themes__aura" aria-hidden="true" />
+            <img src={theme.art} alt={`${theme.guardian} — ${theme.title}`} />
             <span className="themes__badge">FRONT {String(active + 1).padStart(2, '0')} / 06</span>
-            <Icon name={theme.icon} size={36} stroke={1.3} />
           </div>
-          <h3>{theme.title}</h3>
-          <p>{theme.desc}</p>
+          <div className="themes__info">
+            <div className="themes__info-top">
+              <p className="themes__guardian">{theme.guardian} <span>· {theme.archetype}</span></p>
+              <span className="themes__icon"><Icon name={theme.icon} size={28} stroke={1.35} /></span>
+            </div>
+            <h3>{theme.title}</h3>
+            <p>{theme.desc}</p>
+          </div>
         </article>
       </div>
     </section>
   );
 }
 
-/* ───────────────────────── 05 · Merch (Tactical Vault) ───────────────────────── */
+/* ───────────────────────── 05 · Merch (High-Contrast Armory Showcase) ───────────────────────── */
+const MERCH_LABELS = ['Front View', 'Back View', 'Full Set'];
+
 export function Merch() {
   const [i, setI] = useState(0);
   const card = useRef(null);
   useEffect(() => {
     if (reducedMotion) return undefined;
-    const id = setInterval(() => setI((n) => (n + 1) % MERCH.images.length), 3600);
+    const id = setInterval(() => setI((n) => (n + 1) % MERCH.images.length), 4200);
     return () => clearInterval(id);
   }, []);
   const tilt = (e) => {
@@ -217,8 +235,8 @@ export function Merch() {
     const r = card.current.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
-    card.current.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`);
-    card.current.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`);
+    card.current.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+    card.current.style.setProperty('--ry', `${(x * 11).toFixed(2)}deg`);
   };
   const reset = () => {
     card.current?.style.setProperty('--rx', '0deg');
@@ -226,42 +244,58 @@ export function Merch() {
   };
   return (
     <section id="merch" className="chapter merch" aria-labelledby="merch-title">
-      <div className="container merch__grid" data-reveal>
-        <div className="panel merch__info">
-          <ChapterTag num="05" label="EXPEDITION GEAR" />
-          <h2 id="merch-title" className="headline">Our merch</h2>
-          <p className="lede">{MERCH.intro}</p>
-          <div className="merch__thumbs" role="tablist" aria-label="Merch views">
-            {MERCH.images.map((img, n) => (
-              <button
-                key={img.src}
-                type="button"
-                role="tab"
-                aria-selected={n === i}
-                className={n === i ? 'is-active' : ''}
-                onClick={() => setI(n)}
-              >
-                <img src={img.src} alt={img.alt} loading="lazy" />
-              </button>
-            ))}
-          </div>
-          <Ext className="btn btn--ghost" href={MERCH_FORM_URL}>How’s the merch?</Ext>
-        </div>
+      <div className="container" data-reveal>
+        <div className="panel merch__shell">
+          <div className="merch__grid">
+            <div className="merch__info">
+              <ChapterTag num="05" label="THE ARMORY · OFFICIAL GEAR" />
+              <h2 id="merch-title" className="headline">Our merch</h2>
+              <p className="lede">{MERCH.intro}</p>
 
-        <div className="merch__stage" onPointerMove={tilt} onPointerLeave={reset}>
-          <div className="merch__card" ref={card}>
-            <span className="merch__meta" aria-hidden="true">UNIT // DS-26 · LIMITED EDITION</span>
-            {MERCH.images.map((img, n) => (
-              <img
-                key={img.src}
-                src={img.src}
-                alt={n === i ? img.alt : ''}
-                aria-hidden={n !== i}
-                className={n === i ? 'is-active' : ''}
-                loading="lazy"
-              />
-            ))}
-            <span className="merch__scan" key={i} aria-hidden="true" />
+              <ul className="merch__specs">
+                <li><strong>Edition</strong><span>Limited DevSummit 2026 Drop</span></li>
+                <li><strong>Fabric</strong><span>Heavyweight Premium Cotton</span></li>
+                <li><strong>Finish</strong><span>Front &amp; Back Doomsday Graphic</span></li>
+              </ul>
+
+              <div className="merch__tabs" role="tablist" aria-label="Merch views">
+                {MERCH.images.map((img, n) => (
+                  <button
+                    key={img.src}
+                    type="button"
+                    role="tab"
+                    aria-selected={n === i}
+                    className={`merch__tab${n === i ? ' is-active' : ''}`}
+                    onClick={() => setI(n)}
+                  >
+                    <img src={img.src} alt="" aria-hidden="true" loading="lazy" />
+                    <span>{MERCH_LABELS[n] || `View ${n + 1}`}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="merch__cta">
+                <Ext className="btn btn--primary btn--pill" href={MERCH_FORM_URL}>How’s the merch?</Ext>
+              </div>
+            </div>
+
+            <div className="merch__stage" onPointerMove={tilt} onPointerLeave={reset} data-cursor="LOOK">
+              <div className="merch__card" ref={card}>
+                <span className="merch__meta" aria-hidden="true">UNIT // DS-26 · {MERCH_LABELS[i]?.toUpperCase()}</span>
+                <div className="merch__spotlight" aria-hidden="true" />
+                {MERCH.images.map((img, n) => (
+                  <img
+                    key={img.src}
+                    src={img.src}
+                    alt={n === i ? img.alt : ''}
+                    aria-hidden={n !== i}
+                    className={n === i ? 'is-active' : ''}
+                    loading="lazy"
+                  />
+                ))}
+                <span className="merch__scan" key={i} aria-hidden="true" />
+              </div>
+            </div>
           </div>
         </div>
       </div>

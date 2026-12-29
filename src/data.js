@@ -32,12 +32,60 @@ export const ABOUT = {
 };
 
 export const THEMES = [
-  { title: 'Web3 & Blockchain', desc: 'Build decentralized networks immune to centralized control.', icon: 'web3' },
-  { title: 'Bio Tech', desc: 'Push the boundaries of human endurance and biology.', icon: 'bio' },
-  { title: 'Next Gen AI/ML', desc: 'Train models that blur the line between human and synthetic consciousness.', icon: 'ai' },
-  { title: 'Open Innovation', desc: 'No rules. No limits. Build whatever your twisted mind conceives.', icon: 'open' },
-  { title: 'IOT', desc: 'Build smart, connected solutions using IoT to solve real-world problems through automation and data.', icon: 'iot' },
-  { title: 'Green Tech', desc: 'Create sustainable solutions using green technology to tackle environmental challenges and promote a cleaner future.', icon: 'green' },
+  {
+    title: 'Web3 & Blockchain',
+    desc: 'Build decentralized networks immune to centralized control.',
+    icon: 'web3',
+    guardian: 'The Sovereign',
+    archetype: 'Techno-Sorcerer of Latveria',
+    art: '/art/warden.jpg',
+    accent: '#72e8a8',
+  },
+  {
+    title: 'Bio Tech',
+    desc: 'Push the boundaries of human endurance and biology.',
+    icon: 'bio',
+    guardian: 'Gamma Colossus',
+    archetype: 'Bio-Armored Juggernaut',
+    art: '/art/bio-colossus.jpg',
+    accent: '#22c55e',
+  },
+  {
+    title: 'Next Gen AI/ML',
+    desc: 'Train models that blur the line between human and synthetic consciousness.',
+    icon: 'ai',
+    guardian: 'Arc Sentinel',
+    archetype: 'Autonomous Cyber Sovereign',
+    art: '/art/sentinel.jpg',
+    accent: '#ff6b4a',
+  },
+  {
+    title: 'Open Innovation',
+    desc: 'No rules. No limits. Build whatever your twisted mind conceives.',
+    icon: 'open',
+    guardian: 'Astral Weaver',
+    archetype: 'Keeper of the Golden Mandala',
+    art: '/art/astral-sorcerer.jpg',
+    accent: '#f4c430',
+  },
+  {
+    title: 'IOT',
+    desc: 'Build smart, connected solutions using IoT to solve real-world problems through automation and data.',
+    icon: 'iot',
+    guardian: 'Storm Vanguard',
+    archetype: 'Wielder of the Runic Storm',
+    art: '/art/storm-vanguard.jpg',
+    accent: '#4cc9f0',
+  },
+  {
+    title: 'Green Tech',
+    desc: 'Create sustainable solutions using green technology to tackle environmental challenges and promote a cleaner future.',
+    icon: 'green',
+    guardian: 'Solar Guardian',
+    archetype: 'Winged Eco-Cosmic Protector',
+    art: '/art/solar-guardian.jpg',
+    accent: '#34d399',
+  },
 ];
 
 export const MERCH = {
