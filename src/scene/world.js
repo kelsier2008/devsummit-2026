@@ -755,16 +755,17 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
         uniform vec3 uEmerald, uPhosphor, uEmber; uniform float uDawn, uTime; varying vec2 vW;
         void main(){
           float y = vW.y - ${GROUND_Y.toFixed(1)};
-          float band = exp(-abs(y)*0.055) * (0.28 + uDawn*1.15);
-          vec2 sc = vec2(0.0, -38.0 + uDawn*60.0);
+          float band = exp(-abs(y)*0.065) * (0.18 + uDawn*0.42);
+          vec2 sc = vec2(0.0, -38.0 + uDawn*54.0);
           float d = length(vW - sc);
-          float sun = smoothstep(28.0, 26.2, d) * step(0.0, y);
-          float cut = step(0.4, fract(y*0.16 - uTime*0.08));
+          float sun = smoothstep(26.0, 24.0, d) * step(0.0, y);
+          float cut = step(0.42, fract(y*0.16 - uTime*0.08));
           sun *= mix(1.0, cut, step(vW.y, sc.y) * 0.9);
-          float glow = exp(-max(d - 25.0, 0.0)*0.038) * uDawn * step(0.0, y);
-          vec3 dawnTone = mix(uEmerald, uEmber, uDawn * 0.32);
-          vec3 col = dawnTone*band + mix(uPhosphor, vec3(1.0, 0.95, 0.85), 0.5)*sun*uDawn*1.45 + dawnTone*glow*0.8;
-          float a = clamp(band + sun*uDawn + glow, 0.0, 1.0) * step(0.0, y + 1.0);
+          float glow = exp(-max(d - 22.0, 0.0)*0.045) * uDawn * step(0.0, y);
+          vec3 dawnTone = mix(vec3(0.85, 0.55, 0.14), vec3(0.2, 0.72, 0.48), 0.22);
+          vec3 sunCol = vec3(0.95, 0.74, 0.34);
+          vec3 col = dawnTone*band + sunCol*sun*uDawn*0.58 + dawnTone*glow*0.36;
+          float a = clamp(band + sun*uDawn*0.75 + glow*0.65, 0.0, 0.85) * step(0.0, y + 1.0);
           gl_FragColor = vec4(col, a);
         }`,
     }));

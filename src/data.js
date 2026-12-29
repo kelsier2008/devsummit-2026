@@ -34,15 +34,17 @@ export const ABOUT = {
 export const THEMES = [
   {
     title: 'Web3 & Blockchain',
+    shortTitle: 'Web3',
     desc: 'Build decentralized networks immune to centralized control.',
     icon: 'web3',
     guardian: 'The Sovereign',
     archetype: 'Techno-Sorcerer of Latveria',
     art: '/art/warden.jpg',
-    accent: '#72e8a8',
+    accent: '#10e08a',
   },
   {
     title: 'Bio Tech',
+    shortTitle: 'Bio Tech',
     desc: 'Push the boundaries of human endurance and biology.',
     icon: 'bio',
     guardian: 'Gamma Colossus',
@@ -52,6 +54,7 @@ export const THEMES = [
   },
   {
     title: 'Next Gen AI/ML',
+    shortTitle: 'AI / ML',
     desc: 'Train models that blur the line between human and synthetic consciousness.',
     icon: 'ai',
     guardian: 'Arc Sentinel',
@@ -61,6 +64,7 @@ export const THEMES = [
   },
   {
     title: 'Open Innovation',
+    shortTitle: 'Open Inno',
     desc: 'No rules. No limits. Build whatever your twisted mind conceives.',
     icon: 'open',
     guardian: 'Astral Weaver',
@@ -70,6 +74,7 @@ export const THEMES = [
   },
   {
     title: 'IOT',
+    shortTitle: 'IoT',
     desc: 'Build smart, connected solutions using IoT to solve real-world problems through automation and data.',
     icon: 'iot',
     guardian: 'Storm Vanguard',
@@ -79,6 +84,7 @@ export const THEMES = [
   },
   {
     title: 'Green Tech',
+    shortTitle: 'Green Tech',
     desc: 'Create sustainable solutions using green technology to tackle environmental challenges and promote a cleaner future.',
     icon: 'green',
     guardian: 'Solar Guardian',

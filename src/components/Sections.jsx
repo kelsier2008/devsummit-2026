@@ -193,10 +193,19 @@ export function Themes() {
               <span className="orbit-ring orbit-ring--inner" />
             </div>
 
-            {/* Central Core showing active Guardian */}
-            <div className="orbit-core" key={theme.title}>
+            {/* Central Core: all 6 guardians preloaded & crossfaded smoothly (zero flicker / alt-text flash) */}
+            <div className="orbit-core">
               <div className="orbit-core__aura" aria-hidden="true" />
-              <img src={theme.art} alt={`${theme.guardian} — ${theme.title}`} />
+              {THEMES.map((t, i) => (
+                <img
+                  key={t.art}
+                  src={t.art}
+                  alt={i === active ? `${t.guardian} — ${t.title}` : ''}
+                  aria-hidden={i !== active}
+                  className={`orbit-core__img${i === active ? ' is-active' : ''}`}
+                  decoding="async"
+                />
+              ))}
               <span className="orbit-core__num">0{active + 1} / 06</span>
             </div>
 
@@ -204,8 +213,8 @@ export function Themes() {
             <div className="orbit-wheel" style={{ transform: `rotate(${wheelRot.toFixed(2)}deg)` }}>
               {THEMES.map((t, i) => {
                 const angle = i * 60 - 90;
-                const nodeReveal = reducedMotion ? 1 : Math.min(1, Math.max(0, (localP - i * 0.018) / 0.12));
-                const radiusPct = 30 + nodeReveal * 70;
+                const nodeReveal = reducedMotion ? 1 : Math.min(1, Math.max(0, (localP - i * 0.015) / 0.1));
+                const radiusPct = 36 + nodeReveal * 64;
                 return (
                   <div
                     key={t.title}
@@ -214,7 +223,7 @@ export function Themes() {
                       '--angle': `${angle}deg`,
                       '--node-accent': t.accent,
                       '--radius-scale': (radiusPct / 100).toFixed(3),
-                      opacity: Math.max(0.25, nodeReveal),
+                      opacity: Math.max(0.35, nodeReveal),
                     }}
                   >
                     <button
@@ -226,11 +235,11 @@ export function Themes() {
                       data-cursor="FOCUS"
                     >
                       <span className="orbit-node__avatar">
-                        <img src={t.art} alt="" aria-hidden="true" loading="lazy" />
+                        <img src={t.art} alt="" aria-hidden="true" decoding="async" />
                       </span>
                       <span className="orbit-node__meta">
                         <span className="orbit-node__idx">0{i + 1}</span>
-                        <span className="orbit-node__title">{t.title}</span>
+                        <span className="orbit-node__title">{t.shortTitle || t.title}</span>
                       </span>
                     </button>
                   </div>
@@ -239,8 +248,8 @@ export function Themes() {
             </div>
           </div>
 
-          {/* Focused Theme Dossier Card */}
-          <article className="panel themes__dossier" key={theme.title} aria-live="polite">
+          {/* Focused Theme Dossier Card (no unmount key — smooth transitions) */}
+          <article className="panel themes__dossier" aria-live="polite">
             <div className="themes__info-top">
               <p className="themes__guardian">{theme.guardian} <span>· {theme.archetype}</span></p>
               <span className="themes__icon"><Icon name={theme.icon} size={28} stroke={1.35} /></span>
@@ -651,111 +660,228 @@ export function Faq() {
   );
 }
 
-/* ───────────────────────── 11 · Final Battle (Scroll-Controlled Epic Climax) ───────────────────────── */
+const smoothstep = (e0, e1, x) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/* ───────────────────────── 11 · Final Battle (Live 60fps Canvas Energy Attack & Particle Climax) ───────────────────────── */
 export function FinalBattle() {
   const { index, progress } = useStory();
-  // Climax is chapter index 10 (0-based)
+  const canvasRef = useRef(null);
   const p = index < 10 ? 0 : index > 10 ? 1 : progress;
+  const pRef = useRef(p);
+  pRef.current = p;
 
-  // Phase curves (all driven smoothly by scroll)
-  const entrance = Math.min(1, p / 0.28);
-  const clash = Math.min(1, Math.max(0, (p - 0.26) / 0.30));
-  const blast = Math.min(1, Math.max(0, (p - 0.56) / 0.22));
-  const resolve = Math.min(1, Math.max(0, (p - 0.78) / 0.22));
+  const resolve = smoothstep(0.70, 0.92, p);
 
-  // Screen-filling supernova peaks around p = 0.74 then gracefully fades into resolution
-  const flashOpacity = blast < 1 ? Math.pow(blast, 2.2) * 0.96 : Math.max(0, (1 - resolve * 1.15) * 0.96);
-  const fightersOpacity = Math.max(0, entrance * (1 - Math.max(0, (p - 0.68) / 0.16)));
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
 
-  const phaseLabel = p < 0.28
-    ? 'PHASE 01 // CONVERGENCE ON THE CITADEL'
-    : p < 0.56
-      ? 'PHASE 02 // THUNDER, ILLUSION & OBSIDIAN CLASH'
+    let w = 0, h = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      w = canvas.clientWidth || window.innerWidth;
+      h = canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Pre-seeded 240 radial burst particles + ambient drifting embers
+    const palette = ['#38bdf8', '#f4c430', '#e63946', '#10e08a', '#fef08a'];
+    const particles = Array.from({ length: 240 }, (_, i) => {
+      const a = (i / 240) * Math.PI * 2 + (Math.sin(i * 19.7) * 0.3);
+      const speed = 0.22 + ((i * 73) % 100) / 100 * 0.95;
+      return {
+        angle: a,
+        speed,
+        size: 1.2 + ((i * 31) % 10) * 0.32,
+        color: palette[i % palette.length],
+        phase: (i * 1.73) % 6.28,
+      };
+    });
+
+    const drawLightning = (x0, y0, x1, y1, color, width, jitter, t) => {
+      const steps = 14;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      for (let i = 1; i < steps; i++) {
+        const k = i / steps;
+        const bx = x0 + (x1 - x0) * k;
+        const by = y0 + (y1 - y0) * k;
+        const off = Math.sin(t * 28 + i * 4.7) * jitter * Math.sin(k * Math.PI);
+        ctx.lineTo(bx, by + off);
+      }
+      ctx.lineTo(x1, y1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    };
+
+    let raf = 0;
+    const render = (now) => {
+      raf = requestAnimationFrame(render);
+      const t = now * 0.001;
+      const cur = pRef.current;
+
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const maxR = Math.hypot(w, h) * 0.55;
+
+      const beamP = smoothstep(0.04, 0.44, cur);
+      const impactP = smoothstep(0.36, 0.62, cur);
+      const flashIn = smoothstep(0.54, 0.68, cur);
+      const flashOut = smoothstep(0.68, 0.86, cur);
+      const burstP = smoothstep(0.56, 0.96, cur);
+      const fadeBeams = 1 - smoothstep(0.62, 0.76, cur);
+
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 1. Live crackling energy attack beams (Electric Blue, Molten Gold, Crimson)
+      if (beamP > 0.01 && fadeBeams > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = beamP * fadeBeams;
+        const leftX = w * 0.02;
+        const rightX = w * 0.98;
+        const tipL = leftX + (cx - leftX) * beamP;
+        const tipR = rightX - (rightX - cx) * beamP;
+
+        // Electric Sapphire Thunder Bolt (left -> center)
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#38bdf8';
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#38bdf8', 5.5, 24, t);
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#e0f2fe', 2.0, 18, t + 0.2);
+
+        // Swirling Golden-Emerald Arcane Arc (lower-left -> center)
+        ctx.shadowColor = '#f4c430';
+        drawLightning(leftX + w * 0.04, cy + h * 0.1, tipL, cy + 4, '#f4c430', 3.8, 28, t * 0.8 + 1.3);
+        drawLightning(leftX + w * 0.04, cy + h * 0.1, tipL, cy + 4, '#10e08a', 1.6, 20, t * 0.9 + 2.1);
+
+        // Crimson-Orange Doomsday Beam (right -> center)
+        ctx.shadowColor = '#dc2626';
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#dc2626', 6.5, 22, t * 1.1 + 3.4);
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fde047', 2.2, 14, t * 1.1 + 3.9);
+        ctx.restore();
+      }
+
+      // 2. Central Singularity Impact Core + Expanding Shockwave Rings
+      if (impactP > 0.01) {
+        const coreR = (18 + impactP * 68 + flashIn * 140) * (1 - flashOut * 0.65);
+        const coreAlpha = impactP * (1 - flashOut * 0.88);
+        if (coreAlpha > 0.01 && coreR > 1) {
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+          grad.addColorStop(0, `rgba(255, 252, 230, ${coreAlpha})`);
+          grad.addColorStop(0.28, `rgba(244, 196, 48, ${coreAlpha * 0.85})`);
+          grad.addColorStop(0.62, `rgba(230, 57, 70, ${coreAlpha * 0.45})`);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Expanding multi-color shockwave rings
+      if (burstP > 0.01 && burstP < 0.98) {
+        const ringAlpha = (1 - burstP) * 0.7;
+        [
+          { r: burstP * maxR * 1.1, col: '#f4c430', lw: 3 },
+          { r: burstP * maxR * 0.82, col: '#38bdf8', lw: 2 },
+          { r: burstP * maxR * 0.58, col: '#e63946', lw: 1.5 },
+        ].forEach(({ r, col, lw }) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.globalAlpha = ringAlpha;
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // 3. 240 Exploding Energy Particles -> Tranquil Drifting Stardust
+      if (impactP > 0.05) {
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          const dist = (impactP * 0.14 + burstP * pt.speed) * maxR;
+          const driftX = Math.cos(t * 0.7 + pt.phase) * 14 * burstP;
+          const driftY = Math.sin(t * 0.6 + pt.phase) * 14 * burstP - burstP * 28;
+          const px = cx + Math.cos(pt.angle) * dist + driftX;
+          const py = cy + Math.sin(pt.angle) * dist + driftY;
+          const alpha = Math.min(1, impactP * 1.3) * (0.35 + 0.55 * (1 - burstP * 0.5));
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(px, py, pt.size * (1 + (1 - burstP) * 0.7), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 4. Controlled, non-blinding golden-crimson flash peak
+      const flashAlpha = flashIn * (1 - flashOut) * 0.62;
+      if (flashAlpha > 0.01) {
+        ctx.globalCompositeOperation = 'source-over';
+        const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
+        fg.addColorStop(0, `rgba(255, 245, 200, ${flashAlpha})`);
+        fg.addColorStop(0.45, `rgba(244, 170, 50, ${flashAlpha * 0.55})`);
+        fg.addColorStop(1, `rgba(120, 20, 28, ${flashAlpha * 0.25})`);
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+    };
+
+    raf = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  const phaseLabel = p < 0.36
+    ? 'PHASE 01 // ENERGY CONVERGENCE'
+    : p < 0.62
+      ? 'PHASE 02 // SINGULARITY IMPACT'
       : p < 0.78
-        ? 'PHASE 03 // SINGULARITY DETONATION'
-        : 'PHASE 04 // AFTERMATH & REBIRTH';
+        ? 'PHASE 03 // SHOCKWAVE & PARTICLES'
+        : 'PHASE 04 // SIGNAL RESTORED';
 
   return (
     <section id="climax" className="chapter climax" aria-labelledby="climax-title">
       <div className="climax__sticky">
-        {/* Dramatic Battlefield Backdrop */}
-        <div
-          className="climax__bg"
-          aria-hidden="true"
-          style={{
-            transform: `scale(${(1.04 + p * 0.14).toFixed(3)})`,
-            opacity: Math.max(0.15, 0.72 * (1 - resolve * 0.7)),
-          }}
-        />
+        <canvas ref={canvasRef} className="climax__canvas" aria-hidden="true" />
 
-        {/* HUD Phase Indicator */}
         <div className="climax__hud">
           <p className="chapter-tag"><span className="chapter-tag__num">11</span><span className="chapter-tag__sep">//</span><span>{phaseLabel}</span></p>
-          <h2 id="climax-title" className="sr-only">The Final Battle</h2>
+          <h2 id="climax-title" className="sr-only">The Final Convergence</h2>
           <div className="climax__progress" aria-hidden="true"><span style={{ transform: `scaleX(${p.toFixed(3)})` }} /></div>
         </div>
 
-        {/* Character Entrances & Energy Collision Arena */}
-        <div className="climax__arena" style={{ opacity: fightersOpacity.toFixed(3) }}>
-          {/* Left Flank: Storm Vanguard (Thor-inspired) + Astral Illusionist (Loki-inspired) */}
-          <div
-            className="climax__fighter climax__fighter--thor"
-            style={{ transform: `translate3d(${((1 - entrance) * -42).toFixed(1)}%, ${(Math.sin(p * 12) * 1.5).toFixed(1)}%, 0) scale(${(0.92 + clash * 0.08).toFixed(3)})` }}
-          >
-            <img src="/art/storm-vanguard.jpg" alt="Storm Vanguard — Thunder Warrior" />
-            <span className="climax__tag climax__tag--blue">STORM VANGUARD</span>
-          </div>
-
-          <div
-            className="climax__fighter climax__fighter--loki"
-            style={{ transform: `translate3d(${((1 - entrance) * -28).toFixed(1)}%, ${((1 - entrance) * 14).toFixed(1)}%, 0) scale(${(0.88 + clash * 0.08).toFixed(3)})` }}
-          >
-            <img src="/art/astral-sorcerer.jpg" alt="Astral Illusionist — Golden Mandala Mage" />
-            <span className="climax__tag climax__tag--gold">ASTRAL ILLUSIONIST</span>
-          </div>
-
-          {/* Right Flank: Doomsday Sovereign (Antagonist) */}
-          <div
-            className="climax__fighter climax__fighter--doom"
-            style={{ transform: `translate3d(${((1 - entrance) * 42).toFixed(1)}%, ${(Math.cos(p * 10) * 1.5).toFixed(1)}%, 0) scale(${(0.94 + clash * 0.08).toFixed(3)})` }}
-          >
-            <img src="/art/warden.jpg" alt="Doomsday Sovereign — Obsidian Antagonist" />
-            <span className="climax__tag climax__tag--crimson">DOOMSDAY SOVEREIGN</span>
-          </div>
-
-          {/* Colliding Energy Beams & Lightning */}
-          <div className="climax__beams" aria-hidden="true" style={{ opacity: clash.toFixed(3) }}>
-            <span className="beam beam--lightning" style={{ transform: `scaleX(${clash.toFixed(3)})` }} />
-            <span className="beam beam--arcane" style={{ transform: `scaleX(${clash.toFixed(3)})` }} />
-            <span className="beam beam--doom" style={{ transform: `scaleX(${clash.toFixed(3)})` }} />
-            <span
-              className="climax__core"
-              style={{ transform: `translate(-50%, -50%) scale(${(0.4 + clash * 1.1 + blast * 3.8).toFixed(3)})` }}
-            />
-          </div>
-        </div>
-
-        {/* Multi-Ring Expanding Shockwave & Screen-Filling Supernova Climax */}
-        <div className="climax__shockwaves" aria-hidden="true" style={{ opacity: blast > 0 ? Math.max(0, 1 - resolve) : 0 }}>
-          <span className="shockwave shockwave--1" style={{ transform: `translate(-50%, -50%) scale(${(0.1 + blast * 4.5).toFixed(3)})` }} />
-          <span className="shockwave shockwave--2" style={{ transform: `translate(-50%, -50%) scale(${(0.05 + blast * 3.2).toFixed(3)})` }} />
-        </div>
-        <div className="climax__supernova" aria-hidden="true" style={{ opacity: flashOpacity.toFixed(3) }} />
-
-        {/* Phase 4: Satisfying Visual Resolution into DevSummit Closing Reveal */}
+        {/* Phase 4: Smooth Resolution Reveal with Register CTA */}
         <div
           className="climax__resolution"
           style={{
             opacity: resolve.toFixed(3),
-            transform: `translateY(${((1 - resolve) * 32).toFixed(1)}px)`,
-            pointerEvents: resolve > 0.35 ? 'auto' : 'none',
+            transform: `translateY(${((1 - resolve) * 26).toFixed(1)}px) scale(${(0.97 + resolve * 0.03).toFixed(3)})`,
+            pointerEvents: resolve > 0.3 ? 'auto' : 'none',
           }}
         >
-          <p className="chapter-tag"><span className="chapter-tag__num">12</span><span className="chapter-tag__sep">//</span><span>THE STORM BREAKS · NEW DAWN</span></p>
+          <p className="chapter-tag"><span className="chapter-tag__num">11</span><span className="chapter-tag__sep">//</span><span>THE STORM BREAKS · NEW DAWN</span></p>
           <h3 className="headline headline--center">The world survived.<br />Now build the future.</h3>
           <p className="lede lede--center">24 hours. 6 realms. ₹11,00,000 in prizes at Jagannath University, Jaipur.</p>
           <div className="footer__actions">
-            <Ext className="btn btn--primary btn--lg btn--pill" href={REGISTER_URL}>Register for DevSummit 2026</Ext>
+            <Ext className="btn btn--primary btn--lg btn--pill" href={REGISTER_URL}>Register now</Ext>
             <button type="button" className="btn btn--ghost btn--lg btn--pill" onClick={() => scrollToTarget('#contact')}>
               Contacts &amp; Resources
             </button>
@@ -781,7 +907,7 @@ export function Footer() {
     <footer id="contact" className="chapter footer" aria-labelledby="footer-title">
       <div className="container">
         <div className="footer__hero" data-reveal>
-          <ChapterTag num="11" label="SIGNAL RESTORED · DAWN REBOOT" />
+          <ChapterTag num="12" label="SIGNAL RESTORED · DAWN REBOOT" />
           <h2 id="footer-title" className="headline headline--center">See you at the summit</h2>
           <p className="lede lede--center">1–2 May 2026 · Jagannath University (Sitapura Campus), Jaipur</p>
           <div className="footer__actions">
