@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useStory } from './Chrome.jsx';
-import { scrollToTarget, scrollToY, reducedMotion } from '../engine.js';
+import { scrollToTarget, scrollToY, reducedMotion, getLiveStory } from '../engine.js';
 import {
   EVENT, ABOUT, THEMES, MERCH, TIMELINE, PRIZES, SPONSORS, PROGRAM_CHAIR, CONVENERS,
   MENTORS, JUDGES, CREW, FAQ, CONTACTS, QUICK_LINKS, SOCIALS,
@@ -155,8 +155,10 @@ export function Countdown() {
 
 /* ───────────────────────── 04 · Themes (Circular 6-Theme Orbital Scroll Composition) ───────────────────────── */
 export function Themes() {
-  const { index, progress, activeTheme: active } = useStory();
+  const { activeTheme: active } = useStory();
   const ref = useRef(null);
+  const wheelRef = useRef(null);
+  const ringsRef = useRef(null);
   const jump = (i) => {
     const el = ref.current;
     if (!el) return;
@@ -165,10 +167,35 @@ export function Themes() {
     scrollToY(top + p * el.offsetHeight - window.innerHeight * 0.45);
   };
 
-  // Smooth scroll progress local to the Themes chapter (index 3)
-  const localP = index < 3 ? 0 : index > 3 ? 1 : progress;
-  const form = reducedMotion ? 1 : Math.min(1, localP / 0.14);
-  const wheelRot = reducedMotion ? -(active * 60) : -(localP * 300);
+  // Drive orbital rotation & formation directly via CSS vars in rAF (zero React re-renders!)
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    let raf = 0;
+    let smoothP = 0;
+    let last = performance.now();
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const s = getLiveStory();
+      const targetP = s.index < 3 ? 0 : s.index > 3 ? 1 : s.progress;
+      smoothP += (targetP - smoothP) * (1 - Math.exp(-dt * 9));
+      const form = Math.min(1, smoothP / 0.14);
+      const rot = -(smoothP * 300);
+      if (wheelRef.current) {
+        wheelRef.current.style.setProperty('--wheel-rot', `${rot.toFixed(2)}deg`);
+        wheelRef.current.style.setProperty('--neg-rot', `${(-rot).toFixed(2)}deg`);
+        wheelRef.current.style.setProperty('--radius-scale', (0.36 + form * 0.64).toFixed(3));
+      }
+      if (ringsRef.current) {
+        ringsRef.current.style.opacity = (0.35 + form * 0.65).toFixed(3);
+        ringsRef.current.style.transform = `scale(${(0.76 + form * 0.24).toFixed(3)})`;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const theme = THEMES[active] || THEMES[0];
 
   return (
@@ -188,7 +215,7 @@ export function Themes() {
         <div className="themes__layout">
           {/* Circular 6-Theme Orbital Composition (all 6 themes visible together) */}
           <div className="orbit-stage" aria-label="Interactive six-theme orbital wheel">
-            <div className="orbit-rings" aria-hidden="true" style={{ opacity: 0.35 + form * 0.65, transform: `scale(${0.75 + form * 0.25})` }}>
+            <div className="orbit-rings" ref={ringsRef} aria-hidden="true">
               <span className="orbit-ring orbit-ring--outer" />
               <span className="orbit-ring orbit-ring--inner" />
             </div>
@@ -210,28 +237,20 @@ export function Themes() {
             </div>
 
             {/* 6 Evenly Spaced Orbital Nodes (60° apart) */}
-            <div className="orbit-wheel" style={{ transform: `rotate(${wheelRot.toFixed(2)}deg)` }}>
+            <div className="orbit-wheel" ref={wheelRef}>
               {THEMES.map((t, i) => {
                 const angle = i * 60 - 90;
-                const nodeReveal = reducedMotion ? 1 : Math.min(1, Math.max(0, (localP - i * 0.015) / 0.1));
-                const radiusPct = 36 + nodeReveal * 64;
                 return (
                   <div
                     key={t.title}
                     className={`orbit-slot${i === active ? ' is-active' : ''}`}
-                    style={{
-                      '--angle': `${angle}deg`,
-                      '--node-accent': t.accent,
-                      '--radius-scale': (radiusPct / 100).toFixed(3),
-                      opacity: Math.max(0.35, nodeReveal),
-                    }}
+                    style={{ '--angle': `${angle}deg`, '--node-accent': t.accent }}
                   >
                     <button
                       type="button"
                       className="orbit-node"
                       aria-current={i === active ? 'true' : undefined}
                       onClick={() => jump(i)}
-                      style={{ transform: `rotate(${(-wheelRot).toFixed(2)}deg)` }}
                       data-cursor="FOCUS"
                     >
                       <span className="orbit-node__avatar">
@@ -665,15 +684,12 @@ const smoothstep = (e0, e1, x) => {
   return t * t * (3 - 2 * t);
 };
 
-/* ───────────────────────── 11 · Final Battle (Live 60fps Canvas Energy Attack & Particle Climax) ───────────────────────── */
+/* ───────────────────────── 11 · Final Battle (Silky 60fps Zero-Re-Render Canvas Climax) ───────────────────────── */
 export function FinalBattle() {
-  const { index, progress } = useStory();
   const canvasRef = useRef(null);
-  const p = index < 10 ? 0 : index > 10 ? 1 : progress;
-  const pRef = useRef(p);
-  pRef.current = p;
-
-  const resolve = smoothstep(0.70, 0.92, p);
+  const barRef = useRef(null);
+  const phaseRef = useRef(null);
+  const resRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -682,7 +698,7 @@ export function FinalBattle() {
     if (!ctx) return undefined;
 
     let w = 0, h = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const resize = () => {
       w = canvas.clientWidth || window.innerWidth;
       h = canvas.clientHeight || window.innerHeight;
@@ -693,65 +709,113 @@ export function FinalBattle() {
     resize();
     window.addEventListener('resize', resize);
 
-    // 520 radial burst particles + ambient drifting stardust
     const palette = ['#38bdf8', '#e0f2fe', '#f4c430', '#e63946', '#10e08a', '#fb923c', '#fef08a'];
-    const particles = Array.from({ length: 520 }, (_, i) => {
-      const a = (i / 520) * Math.PI * 2 + Math.sin(i * 19.7) * 0.35;
+    const particles = Array.from({ length: 480 }, (_, i) => {
+      const a = (i / 480) * Math.PI * 2 + Math.sin(i * 19.7) * 0.35;
       const speed = 0.14 + (((i * 73) % 100) / 100) * 1.08;
       return {
         angle: a,
+        cosA: Math.cos(a),
+        sinA: Math.sin(a),
         speed,
-        size: 1.0 + ((i * 31) % 12) * 0.28,
+        size: 1.0 + ((i * 31) % 11) * 0.28,
         color: palette[i % palette.length],
         phase: (i * 1.73) % 6.28,
         streak: i % 3 === 0,
       };
     });
 
-    // 160 beam-stream particles racing continuously along the 3 lasers
-    const beamParticles = Array.from({ length: 160 }, (_, i) => ({
-      beam: i % 3, // 0 = blue, 1 = gold/emerald, 2 = crimson
+    const beamParticles = Array.from({ length: 150 }, (_, i) => ({
+      beam: i % 3,
       offset: ((i * 37) % 100) / 100,
       speed: 0.55 + (((i * 29) % 100) / 100) * 0.9,
       spread: (((i * 53) % 100) / 100 - 0.5) * 34,
-      size: 1.1 + ((i * 17) % 8) * 0.3,
+      size: 1.1 + ((i * 17) % 8) * 0.28,
       phase: (i * 2.13) % 6.28,
     }));
 
-    // 60 swirling collision sparks whipping off the impact core
-    const coreSparks = Array.from({ length: 60 }, (_, i) => ({
-      angle: (i / 60) * Math.PI * 2,
+    const coreSparks = Array.from({ length: 56 }, (_, i) => ({
+      angle: (i / 56) * Math.PI * 2,
       speed: 1.8 + ((i * 41) % 10) * 0.28,
       radius: 26 + ((i * 61) % 90),
       color: palette[i % palette.length],
-      size: 1.2 + (i % 3) * 0.6,
+      size: 1.2 + (i % 3) * 0.55,
     }));
 
-    const drawLightning = (x0, y0, x1, y1, color, width, jitter, t, freq = 34) => {
-      const steps = 16;
+    // Fast GPU-friendly layered glow lightning (zero slow CPU shadowBlur!)
+    const drawLightning = (x0, y0, x1, y1, outerCol, coreCol, width, jitter, t, freq = 34) => {
+      const steps = 15;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       for (let i = 1; i < steps; i++) {
         const k = i / steps;
         const bx = x0 + (x1 - x0) * k;
         const by = y0 + (y1 - y0) * k;
-        const wave = Math.sin(t * freq + i * 4.7) + 0.5 * Math.cos(t * (freq * 1.4) - i * 3.1);
+        const wave = Math.sin(t * freq + i * 4.7) + 0.45 * Math.cos(t * (freq * 1.35) - i * 3.1);
         const off = wave * jitter * Math.sin(k * Math.PI);
         ctx.lineTo(bx, by + off);
       }
       ctx.lineTo(x1, y1);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      // Wide soft aura stroke
+      ctx.strokeStyle = outerCol;
+      ctx.lineWidth = width * 2.8;
+      ctx.globalAlpha *= 0.22;
+      ctx.stroke();
+      // Main vibrant laser stroke
+      ctx.globalAlpha /= 0.22;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      // Hot bright inner core
+      ctx.strokeStyle = coreCol;
+      ctx.lineWidth = Math.max(1.4, width * 0.34);
       ctx.stroke();
     };
 
     let raf = 0;
+    let smoothP = 0;
+    let last = performance.now();
+    let lastPhase = '';
+
     const render = (now) => {
       raf = requestAnimationFrame(render);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
       const t = now * 0.001;
-      const cur = pRef.current;
+
+      const s = getLiveStory();
+      const targetP = s.index < 10 ? 0 : s.index > 10 ? 1 : s.progress;
+      // Exponential smoothing makes scroll-driven motion silky smooth even on coarse mouse wheels
+      smoothP += (targetP - smoothP) * (1 - Math.exp(-dt * 8.5));
+      const cur = smoothP;
+
+      // Update lightweight HUD refs directly (zero React re-renders!)
+      if (barRef.current) barRef.current.style.transform = `scaleX(${cur.toFixed(4)})`;
+      const phaseText = cur < 0.36
+        ? 'PHASE 01 // ENERGY CONVERGENCE'
+        : cur < 0.62
+          ? 'PHASE 02 // SINGULARITY IMPACT'
+          : cur < 0.78
+            ? 'PHASE 03 // SHOCKWAVE & PARTICLES'
+            : 'PHASE 04 // SIGNAL RESTORED';
+      if (phaseRef.current && phaseText !== lastPhase) {
+        phaseRef.current.textContent = phaseText;
+        lastPhase = phaseText;
+      }
+
+      const resolve = smoothstep(0.70, 0.92, cur);
+      if (resRef.current) {
+        resRef.current.style.opacity = resolve.toFixed(3);
+        resRef.current.style.transform = `translate3d(0, ${((1 - resolve) * 24).toFixed(1)}px, 0) scale(${(0.97 + resolve * 0.03).toFixed(3)})`;
+        resRef.current.style.pointerEvents = resolve > 0.3 ? 'auto' : 'none';
+      }
+
+      // Skip canvas work when completely outside the climax neighborhood
+      if (s.index < 9) {
+        ctx.clearRect(0, 0, w, h);
+        return;
+      }
 
       ctx.clearRect(0, 0, w, h);
       const cx = w * 0.5;
@@ -767,38 +831,22 @@ export function FinalBattle() {
 
       ctx.globalCompositeOperation = 'lighter';
 
-      // 1. Live crackling multi-strand energy lasers + 160 racing beam particles
+      // 1. Multi-strand crackling lasers + 150 racing beam particles
       if (beamP > 0.01 && fadeBeams > 0.01) {
         const bAlpha = beamP * fadeBeams;
-        const leftX = w * 0.01;
-        const rightX = w * 0.99;
+        const leftX = 0;
+        const rightX = w;
         const tipL = leftX + (cx - leftX) * beamP;
         const tipR = rightX - (rightX - cx) * beamP;
-        const pulseW = 1 + 0.25 * Math.sin(t * 24);
+        const pulseW = 1 + 0.22 * Math.sin(t * 22);
 
-        ctx.save();
         ctx.globalAlpha = bAlpha;
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#38bdf8', '#e0f2fe', 5.5 * pulseW, 24, t, 34);
+        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#7dd3fc', '#ffffff', 2.4, 32, t + 0.7, 42);
+        drawLightning(leftX + w * 0.02, cy + h * 0.1, tipL, cy + 4, '#f4c430', '#10e08a', 4.2 * pulseW, 26, t * 0.9 + 1.3, 28);
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#dc2626', '#fef08a', 6.4 * pulseW, 22, t * 1.1 + 3.4, 36);
+        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fb923c', '#ffffff', 2.6, 30, t * 1.3 + 1.8, 44);
 
-        // Electric Sapphire Thunder Laser (left -> center)
-        ctx.shadowBlur = 26;
-        ctx.shadowColor = '#38bdf8';
-        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#38bdf8', 6.0 * pulseW, 24, t, 36);
-        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#7dd3fc', 2.8, 32, t + 0.7, 44);
-        drawLightning(leftX, cy - h * 0.06, tipL, cy, '#ffffff', 1.6, 14, t + 0.2, 36);
-
-        // Swirling Golden-Emerald Arcane Laser (lower-left -> center)
-        ctx.shadowColor = '#f4c430';
-        drawLightning(leftX + w * 0.03, cy + h * 0.1, tipL, cy + 4, '#f4c430', 4.4 * pulseW, 26, t * 0.9 + 1.3, 30);
-        drawLightning(leftX + w * 0.03, cy + h * 0.1, tipL, cy + 4, '#10e08a', 2.2, 34, t * 1.1 + 2.1, 38);
-
-        // Crimson-Orange Doomsday Laser (right -> center)
-        ctx.shadowColor = '#dc2626';
-        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#dc2626', 7.0 * pulseW, 22, t * 1.1 + 3.4, 38);
-        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fb923c', 3.2, 30, t * 1.3 + 1.8, 46);
-        drawLightning(rightX, cy - h * 0.02, tipR, cy, '#fef08a', 1.8, 12, t * 1.1 + 3.9, 38);
-        ctx.restore();
-
-        // 160 energetic particles & spark streaks racing along the 3 lasers
         for (let i = 0; i < beamParticles.length; i++) {
           const bp = beamParticles[i];
           const prog = (bp.offset + t * bp.speed) % 1;
@@ -808,7 +856,7 @@ export function FinalBattle() {
             sx = leftX; sy = cy - h * 0.06; ex = cx; ey = cy;
             col = i % 2 === 0 ? '#38bdf8' : '#e0f2fe';
           } else if (bp.beam === 1) {
-            sx = leftX + w * 0.03; sy = cy + h * 0.1; ex = cx; ey = cy + 4;
+            sx = leftX + w * 0.02; sy = cy + h * 0.1; ex = cx; ey = cy + 4;
             col = i % 2 === 0 ? '#f4c430' : '#10e08a';
           } else {
             sx = rightX; sy = cy - h * 0.02; ex = cx; ey = cy;
@@ -833,7 +881,7 @@ export function FinalBattle() {
         ctx.globalAlpha = 1;
       }
 
-      // 2. Central Singularity Impact Core + 60 Swirling Collision Sparks
+      // 2. Central Singularity Impact Core + 56 Swirling Collision Sparks
       if (impactP > 0.01) {
         const coreR = (20 + impactP * 72 + flashIn * 145) * (1 - flashOut * 0.65);
         const coreAlpha = impactP * (1 - flashOut * 0.88);
@@ -848,24 +896,21 @@ export function FinalBattle() {
           ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
           ctx.fill();
 
-          // Swirling sparks shedding off the collision core
           for (let i = 0; i < coreSparks.length; i++) {
             const sp = coreSparks[i];
             const a = sp.angle + t * sp.speed;
             const r = (sp.radius * (0.4 + impactP * 0.9)) * (0.85 + 0.25 * Math.sin(t * 9 + i));
-            const sx = cx + Math.cos(a) * r;
-            const sy = cy + Math.sin(a) * r;
             ctx.fillStyle = sp.color;
             ctx.globalAlpha = coreAlpha * 0.9;
             ctx.beginPath();
-            ctx.arc(sx, sy, sp.size, 0, Math.PI * 2);
+            ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, sp.size, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.globalAlpha = 1;
         }
       }
 
-      // Expanding multi-color shockwave rings
+      // Shockwave rings
       if (burstP > 0.01 && burstP < 0.98) {
         const ringAlpha = (1 - burstP) * 0.72;
         [
@@ -883,25 +928,23 @@ export function FinalBattle() {
         ctx.globalAlpha = 1;
       }
 
-      // 3. 520 Exploding Energy Particles & Velocity Streaks -> Tranquil Drifting Stardust
+      // 3. 480 Exploding Energy Particles & Velocity Streaks
       if (impactP > 0.04) {
         const streakLen = (1 - burstP) * 24 * impactP;
         for (let i = 0; i < particles.length; i++) {
           const pt = particles[i];
           const dist = (impactP * 0.12 + burstP * pt.speed) * maxR;
-          const cosA = Math.cos(pt.angle);
-          const sinA = Math.sin(pt.angle);
           const driftX = Math.cos(t * 0.75 + pt.phase) * 16 * burstP;
           const driftY = Math.sin(t * 0.65 + pt.phase) * 16 * burstP - burstP * 32;
-          const px = cx + cosA * dist + driftX;
-          const py = cy + sinA * dist + driftY;
+          const px = cx + pt.cosA * dist + driftX;
+          const py = cy + pt.sinA * dist + driftY;
           const alpha = Math.min(1, impactP * 1.4) * (0.38 + 0.58 * (1 - burstP * 0.45));
           ctx.globalAlpha = alpha;
           if (pt.streak && streakLen > 2) {
             ctx.strokeStyle = pt.color;
             ctx.lineWidth = pt.size * 0.85;
             ctx.beginPath();
-            ctx.moveTo(px - cosA * streakLen, py - sinA * streakLen);
+            ctx.moveTo(px - pt.cosA * streakLen, py - pt.sinA * streakLen);
             ctx.lineTo(px, py);
             ctx.stroke();
           }
@@ -913,14 +956,14 @@ export function FinalBattle() {
         ctx.globalAlpha = 1;
       }
 
-      // 4. Controlled, non-blinding golden-crimson flash peak
-      const flashAlpha = flashIn * (1 - flashOut) * 0.62;
+      // 4. Controlled golden-crimson flash peak
+      const flashAlpha = flashIn * (1 - flashOut) * 0.58;
       if (flashAlpha > 0.01) {
         ctx.globalCompositeOperation = 'source-over';
         const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
         fg.addColorStop(0, `rgba(255, 245, 200, ${flashAlpha})`);
-        fg.addColorStop(0.45, `rgba(244, 170, 50, ${flashAlpha * 0.55})`);
-        fg.addColorStop(1, `rgba(120, 20, 28, ${flashAlpha * 0.25})`);
+        fg.addColorStop(0.45, `rgba(244, 170, 50, ${flashAlpha * 0.52})`);
+        fg.addColorStop(1, `rgba(120, 20, 28, ${flashAlpha * 0.22})`);
         ctx.fillStyle = fg;
         ctx.fillRect(0, 0, w, h);
       }
@@ -935,34 +978,18 @@ export function FinalBattle() {
     };
   }, []);
 
-  const phaseLabel = p < 0.36
-    ? 'PHASE 01 // ENERGY CONVERGENCE'
-    : p < 0.62
-      ? 'PHASE 02 // SINGULARITY IMPACT'
-      : p < 0.78
-        ? 'PHASE 03 // SHOCKWAVE & PARTICLES'
-        : 'PHASE 04 // SIGNAL RESTORED';
-
   return (
     <section id="climax" className="chapter climax" aria-labelledby="climax-title">
       <div className="climax__sticky">
         <canvas ref={canvasRef} className="climax__canvas" aria-hidden="true" />
 
         <div className="climax__hud">
-          <p className="chapter-tag"><span className="chapter-tag__num">11</span><span className="chapter-tag__sep">//</span><span>{phaseLabel}</span></p>
+          <p className="chapter-tag"><span className="chapter-tag__num">11</span><span className="chapter-tag__sep">//</span><span ref={phaseRef}>PHASE 01 // ENERGY CONVERGENCE</span></p>
           <h2 id="climax-title" className="sr-only">The Final Convergence</h2>
-          <div className="climax__progress" aria-hidden="true"><span style={{ transform: `scaleX(${p.toFixed(3)})` }} /></div>
+          <div className="climax__progress" aria-hidden="true"><span ref={barRef} /></div>
         </div>
 
-        {/* Phase 4: Smooth Resolution Reveal with Register CTA */}
-        <div
-          className="climax__resolution"
-          style={{
-            opacity: resolve.toFixed(3),
-            transform: `translateY(${((1 - resolve) * 26).toFixed(1)}px) scale(${(0.97 + resolve * 0.03).toFixed(3)})`,
-            pointerEvents: resolve > 0.3 ? 'auto' : 'none',
-          }}
-        >
+        <div className="climax__resolution" ref={resRef} style={{ opacity: 0, pointerEvents: 'none' }}>
           <p className="chapter-tag"><span className="chapter-tag__num">11</span><span className="chapter-tag__sep">//</span><span>THE STORM BREAKS · NEW DAWN</span></p>
           <h3 className="headline headline--center">The world survived.<br />Now build the future.</h3>
           <p className="lede lede--center">24 hours. 6 realms. ₹11,00,000 in prizes at Jagannath University, Jaipur.</p>

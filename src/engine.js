@@ -12,7 +12,10 @@ gsap.registerPlugin(ScrollTrigger);
  */
 
 const listeners = new Set();
-let snapshot = { index: 0, progress: 0, activeTheme: 0, global: 0 };
+let snapshot = { index: 0, activeTheme: 0, global: 0 };
+// Zero-re-render live scroll state read directly by rAF loops (canvas, orbital wheel, HUD bars)
+const liveStory = { index: 0, progress: 0, global: 0, activeTheme: 0 };
+export const getLiveStory = () => liveStory;
 
 export const storyStore = {
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -23,8 +26,7 @@ function publish(next) {
   if (
     next.index === snapshot.index
     && next.activeTheme === snapshot.activeTheme
-    && Math.abs(next.progress - snapshot.progress) < 0.004
-    && Math.abs(next.global - snapshot.global) < 0.002
+    && Math.abs(next.global - snapshot.global) < 0.008
   ) return;
   snapshot = next;
   listeners.forEach((fn) => fn());
@@ -165,7 +167,12 @@ export function startEngine({ world, audio }) {
     measure();
     if (world) world.update(story, dt);
     if (audio) audio.update(story);
-    publish({ index: story.index, progress: story.progress, activeTheme: world ? world.activeTheme : themeFromProgress(story), global: story.global });
+    const activeTheme = world ? world.activeTheme : themeFromProgress(story);
+    liveStory.index = story.index;
+    liveStory.progress = story.progress;
+    liveStory.global = story.global;
+    liveStory.activeTheme = activeTheme;
+    publish({ index: story.index, activeTheme, global: story.global });
   }
 
   function themeFromProgress(s) {

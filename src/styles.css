@@ -70,18 +70,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .stage.is-hidden { display: none; }
 .atmos {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background:
-    radial-gradient(115% 80% at 50% 45%, transparent 50%, rgba(1, 5, 4, 0.78) 100%),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
-  mix-blend-mode: multiply;
+  background: radial-gradient(115% 80% at 50% 45%, transparent 52%, rgba(1, 3, 5, 0.72) 100%);
 }
-.atmos::after {
-  content: ''; position: absolute; inset: -50%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
-  opacity: 0.05; mix-blend-mode: screen;
-  animation: grain 1s steps(6) infinite;
-}
-@keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-3%)} 60%{transform:translate(-2%,-1%)} 80%{transform:translate(3%,3%)} 100%{transform:translate(0,0)} }
 .stage.is-hidden ~ .atmos {
   mix-blend-mode: normal;
   background:
@@ -535,16 +525,21 @@ html.has-custom-cursor, html.has-custom-cursor a, html.has-custom-cursor button 
   border: 1px solid color-mix(in srgb, var(--theme-accent, var(--accent)) 55%, transparent);
 }
 
-.orbit-wheel { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.orbit-wheel {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  transform: rotate(var(--wheel-rot, 0deg));
+  will-change: transform;
+}
 .orbit-slot {
   position: absolute; top: 50%; left: 50%;
   transform: rotate(var(--angle)) translate(calc(min(176px, 20vh, 34vw) * var(--radius-scale, 1))) rotate(calc(-1 * var(--angle)));
-  transition: opacity .35s ease;
 }
 .orbit-node {
   pointer-events: auto;
   display: inline-flex; align-items: center; gap: .48rem;
   transform-origin: center;
+  transform: rotate(var(--neg-rot, 0deg));
+  will-change: transform;
   margin-left: -60px; margin-top: -23px;
   min-width: 120px; padding: .3rem .72rem .3rem .32rem;
   border-radius: 999px; cursor: pointer;
@@ -802,12 +797,12 @@ html.has-custom-cursor, html.has-custom-cursor a, html.has-custom-cursor button 
 .faq__list details p { color: var(--bone-dim); margin: 0 0 1.25rem; padding-left: 1.85rem; max-width: 62ch; animation: faqIn .35s ease both; }
 @keyframes faqIn { from { opacity: 0; transform: translateY(-6px); } }
 
-/* ───────────────────────── 11 · Final Battle (Live 60fps Canvas Energy Attack & Particle Climax) ───────────────────────── */
-.climax { height: 380vh; padding: 0; }
+/* ───────────────────────── 11 · Final Battle (Full-Bleed Edge-to-Edge 60fps Canvas) ───────────────────────── */
+.climax { height: 380vh; padding: 0 !important; }
 .climax__sticky {
   position: sticky; top: 0; height: 100vh; height: 100svh; width: 100%;
   overflow: hidden; display: grid; place-items: center;
-  background: radial-gradient(75% 65% at 50% 50%, rgba(16, 18, 26, 0.85), rgba(5, 6, 8, 0.96));
+  background: radial-gradient(75% 65% at 50% 50%, rgba(14, 16, 24, 0.88), rgba(5, 6, 8, 0.96));
 }
 .climax__canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
@@ -853,9 +848,9 @@ html.has-custom-cursor, html.has-custom-cursor a, html.has-custom-cursor button 
 .socials a:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .footer__base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 2rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(16, 224, 138, 0.12); color: var(--bone-dim); font-size: var(--t-xs); font-family: var(--mono); }
 
-/* Reserve right-edge room for StoryRail on desktop */
+/* Reserve right-edge room for StoryRail on desktop (except full-bleed #climax) */
 @media (min-width: 1024px) {
-  .chapter { padding-right: calc(var(--gutter) + 110px); }
+  .chapter:not(.climax) { padding-right: calc(var(--gutter) + 110px); }
 }
 
 /* ───────────────────────── Tablet (<= 1023px) ───────────────────────── */

@@ -91,7 +91,7 @@ function createHologramMaterial(texture, uniforms, { opacity = 1.0, scanDensity 
  */
 export function createWorld(canvas, { mobile = false, reducedMotion = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', alpha: false });
-  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75);
+  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(COLORS.void, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -866,7 +866,7 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
       right.subVectors(targetLook, targetPos).cross(up).normalize();
       targetPos.addScaledVector(right, pointer.sx * 0.95 * pk).addScaledVector(up, -pointer.sy * 0.55 * pk);
 
-      const k = 1 - Math.exp(-dt * (reducedMotion ? 12 : 4.4));
+      const k = 1 - Math.exp(-dt * (reducedMotion ? 12 : 6.2));
       camera.position.lerp(targetPos, k);
       curLook.lerp(targetLook, k);
       camera.lookAt(curLook);
