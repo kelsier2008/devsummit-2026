@@ -140,6 +140,11 @@ export function startEngine({ world, audio }) {
     story.progress = p;
     story.global = Math.min(1, window.scrollY / max);
     root.style.setProperty('--story', story.global.toFixed(4));
+    const ch = CHAPTERS[idx];
+    if (ch) {
+      root.style.setProperty('--accent', ch.accent);
+      root.style.setProperty('--accent-2', ch.accent2);
+    }
   }
 
   function frame(now) {

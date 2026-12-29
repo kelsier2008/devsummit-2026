@@ -64,6 +64,26 @@ export function Hero() {
   );
 }
 
+/* ───────────────────────── Kinetic Marquee (Short #1 inspired) ───────────────────────── */
+export function Marquee() {
+  const items = ['DEVSUMMIT 2026', 'HACK BEFORE DOOMSDAY', '24 HOURS', 'JAIPUR', '6 FAILING FRONTS', '₹11,00,000 POOL'];
+  return (
+    <div className="marquee" aria-hidden="true">
+      <div className="marquee__track">
+        {[0, 1].map((dup) => (
+          <div key={dup} className="marquee__group">
+            {items.map((text, idx) => (
+              <span key={`${dup}-${text}`} className={idx % 2 === 1 ? 'is-outline' : ''}>
+                {text} <i>◆</i>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ───────────────────────── 02 · About (The Initiation) ───────────────────────── */
 export function About() {
   return (
@@ -410,6 +430,75 @@ function Roster({ id, title, subtitle, people }) {
   );
 }
 
+const SQUAD_ARCHETYPES = [
+  { role: 'Arc Architect', power: 'Compiles zero-bug systems under orbital pressure', faction: 'VANGUARD' },
+  { role: 'Chrono Debugger', power: 'Spots race conditions before the first commit', faction: 'VANGUARD' },
+  { role: 'Runic Promptsmith', power: 'Bends synthetic intelligence to human will', faction: 'SOVEREIGN' },
+  { role: 'Storm Deployer', power: 'Ships production builds at 03:00 AM without flinching', faction: 'VANGUARD' },
+  { role: 'Void Cryptographer', power: 'Forwards encrypted payloads through collapsing relays', faction: 'SOVEREIGN' },
+  { role: 'Citadel Designer', power: 'Turns raw chaos into razor-sharp interfaces', faction: 'VANGUARD' },
+];
+
+function SquadCardGenerator() {
+  const [name, setName] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const handle = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setSubmitted(name.trim());
+  };
+  let card = null;
+  if (submitted) {
+    let hash = 0;
+    for (let i = 0; i < submitted.length; i++) hash = (hash * 31 + submitted.charCodeAt(i)) >>> 0;
+    const arch = SQUAD_ARCHETYPES[hash % SQUAD_ARCHETYPES.length];
+    const survival = 62 + (hash % 36);
+    card = { name: submitted, ...arch, survival };
+  }
+  return (
+    <div className="dossier-gen">
+      <div className="dossier-gen__head">
+        <div>
+          <p className="chapter-tag"><span className="chapter-tag__num">ID</span><span className="chapter-tag__sep">//</span><span>DOOMSDAY CALLSIGN</span></p>
+          <h3 className="subhead subhead--lg">Claim your survivor card</h3>
+          <p className="muted">Enter your name to scan your role, faction, and 24-hour survival odds.</p>
+        </div>
+      </div>
+      <form className="dossier-gen__form" onSubmit={handle}>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Type your name or handle..."
+          maxLength={36}
+          aria-label="Your name"
+        />
+        <button type="submit" className="btn btn--primary btn--pill" data-cursor="SCAN">
+          Generate card
+        </button>
+      </form>
+      {card && (
+        <div className="dossier-card" aria-live="polite">
+          <div className="dossier-card__top">
+            <span className="dossier-card__faction">{card.faction} DIVISION</span>
+            <span className="dossier-card__id">DS26 // VERIFIED</span>
+          </div>
+          <p className="dossier-card__name">{card.name}</p>
+          <p className="dossier-card__role">{card.role}</p>
+          <p className="dossier-card__power">{card.power}</p>
+          <div className="dossier-card__meter">
+            <div className="dossier-card__meter-head">
+              <span>SURVIVAL CHANCE</span>
+              <strong>{card.survival}%</strong>
+            </div>
+            <div className="dossier-card__bar"><span style={{ width: `${card.survival}%` }} /></div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function People() {
   return (
     <section id="people" className="chapter people" aria-labelledby="people-title">
@@ -443,6 +532,7 @@ export function People() {
           <Roster id="mentors" title="The masters" subtitle="Gurus who have survived the void" people={MENTORS} />
           <Roster id="judges" title="The jury" subtitle="The ones who decide your fate" people={JUDGES} />
           <Roster id="members" title="The crew" subtitle="The architects behind the madness" people={CREW} />
+          <SquadCardGenerator />
         </div>
       </div>
     </section>
@@ -495,7 +585,12 @@ export function Footer() {
           <ChapterTag num="11" label="SIGNAL RESTORED · DAWN REBOOT" />
           <h2 id="footer-title" className="headline headline--center">See you at the summit</h2>
           <p className="lede lede--center">1–2 May 2026 · Jagannath University (Sitapura Campus), Jaipur</p>
-          <Ext className="btn btn--primary btn--lg" href={REGISTER_URL}>Register now</Ext>
+          <div className="footer__actions">
+            <Ext className="btn btn--primary btn--lg btn--pill" href={REGISTER_URL}>Register now</Ext>
+            <button type="button" className="btn btn--ghost btn--lg btn--pill" onClick={() => scrollToTarget('#top')}>
+              Watch again
+            </button>
+          </div>
         </div>
 
         <div className="footer__grid panel" data-reveal>

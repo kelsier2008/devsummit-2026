@@ -1,14 +1,22 @@
-// Generative soundtrack, synthesized live with the Web Audio API.
-// Nothing plays until the visitor opts in. No audio files are loaded.
+// Generative cinematic soundtrack, synthesized live with the Web Audio API.
+// Nothing plays until the visitor opts in. Supports mute + live volume control.
 
 const KEY = 'devsummit-sound';
-// A minor-key drone that resolves to its relative major as the world heals.
+const VOL_KEY = 'devsummit-volume';
 const CHAPTER_NOTES = [220, 246.94, 261.63, 293.66, 329.63, 349.23, 392, 440, 493.88, 523.25, 587.33];
 
 export function createAudio() {
   let ctx = null;
   let master, droneFilter, windGain, windFilter, padGain;
   let enabled = false;
+  let volume = (() => {
+    try {
+      const saved = parseFloat(localStorage.getItem(VOL_KEY));
+      return Number.isFinite(saved) ? Math.min(1, Math.max(0.05, saved)) : 0.75;
+    } catch {
+      return 0.75;
+    }
+  })();
   let lastIndex = -1;
   const subs = new Set();
 
@@ -21,11 +29,11 @@ export function createAudio() {
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp).connect(ctx.destination);
 
-    // drone: detuned saws through a low-pass
+    // deep cinematic drone
     droneFilter = ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
-    droneFilter.frequency.value = 320;
-    droneFilter.Q.value = 6;
+    droneFilter.frequency.value = 300;
+    droneFilter.Q.value = 5.5;
     const droneGain = ctx.createGain();
     droneGain.gain.value = 0.07;
     droneFilter.connect(droneGain).connect(master);
@@ -36,21 +44,22 @@ export function createAudio() {
       o.connect(droneFilter);
       o.start();
     });
+
     const sub = ctx.createOscillator();
     const subGain = ctx.createGain();
     sub.frequency.value = 27.5;
     subGain.gain.value = 0.12;
     sub.connect(subGain).connect(master);
     sub.start();
-    // slow filter breathing
+
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
     lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 120;
+    lfoGain.gain.value = 115;
     lfo.connect(lfoGain).connect(droneFilter.frequency);
     lfo.start();
 
-    // shimmering pad
+    // shimmering harmonic pad
     padGain = ctx.createGain();
     padGain.gain.value = 0.0;
     const padFilter = ctx.createBiquadFilter();
@@ -66,7 +75,7 @@ export function createAudio() {
       o.start();
     });
 
-    // wind: filtered noise that rises with scroll speed
+    // wind: filtered noise rising with scroll velocity
     const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -93,33 +102,33 @@ export function createAudio() {
       o.type = 'sine';
       o.frequency.value = freq * m;
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.06 / (i + 1), t + 0.02);
+      g.gain.linearRampToValueAtTime(0.055 / (i + 1), t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
       o.connect(g).connect(master);
       o.start(t);
       o.stop(t + 2.5);
     });
-    // whoosh
     const n = ctx.createBufferSource();
-    const b = ctx.createBuffer(1, ctx.sampleRate * 0.8, ctx.sampleRate);
+    const b = ctx.createBuffer(1, ctx.sampleRate * 0.75, ctx.sampleRate);
     const c = b.getChannelData(0);
     for (let i = 0; i < c.length; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / c.length);
     n.buffer = b;
     const f = ctx.createBiquadFilter();
     f.type = 'bandpass';
     f.Q.value = 2;
-    f.frequency.setValueAtTime(300, t);
-    f.frequency.exponentialRampToValueAtTime(3000, t + 0.7);
+    f.frequency.setValueAtTime(280, t);
+    f.frequency.exponentialRampToValueAtTime(2800, t + 0.7);
     const g = ctx.createGain();
-    g.gain.value = 0.05;
+    g.gain.value = 0.045;
     n.connect(f).connect(g).connect(master);
     n.start(t);
   }
 
-  function notify() { subs.forEach((fn) => fn(enabled)); }
+  function notify() { subs.forEach((fn) => fn()); }
 
   return {
     get enabled() { return enabled; },
+    get volume() { return volume; },
     get preferred() { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     async enable() {
@@ -127,7 +136,7 @@ export function createAudio() {
       await ctx.resume();
       enabled = true;
       master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.8);
+      master.gain.setTargetAtTime(volume, ctx.currentTime, 0.7);
       try { localStorage.setItem(KEY, 'on'); } catch { /* storage unavailable */ }
       notify();
     },
@@ -137,16 +146,22 @@ export function createAudio() {
       try { localStorage.setItem(KEY, 'off'); } catch { /* storage unavailable */ }
       notify();
     },
+    setVolume(v) {
+      volume = Math.min(1, Math.max(0, Number(v)));
+      try { localStorage.setItem(VOL_KEY, String(volume)); } catch { /* storage unavailable */ }
+      if (ctx && enabled) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.1);
+      notify();
+    },
     toggle() { return enabled ? this.disable() : this.enable(); },
     blip(high = false) {
       if (!ctx || !enabled) return;
       const t = ctx.currentTime;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(high ? 1760 : 1320, t);
-      o.frequency.exponentialRampToValueAtTime(high ? 2640 : 880, t + 0.05);
-      g.gain.setValueAtTime(0.025, t);
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(high ? 1480 : 1120, t);
+      o.frequency.exponentialRampToValueAtTime(high ? 2200 : 760, t + 0.05);
+      g.gain.setValueAtTime(0.022, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
       o.connect(g).connect(master);
       o.start(t);

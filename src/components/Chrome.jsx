@@ -6,33 +6,23 @@ import { storyStore, scrollToTarget, lockScroll, reducedMotion } from '../engine
 
 export const useStory = () => useSyncExternalStore(storyStore.subscribe, storyStore.get, storyStore.get);
 
-function useAudioEnabled(audio) {
-  return useSyncExternalStore(
-    (fn) => audio.subscribe(fn),
-    () => audio.enabled,
-    () => false,
-  );
+function useAudioState(audio) {
+  const enabled = useSyncExternalStore((fn) => audio.subscribe(fn), () => audio.enabled, () => false);
+  const volume = useSyncExternalStore((fn) => audio.subscribe(fn), () => audio.volume, () => 0.75);
+  return { enabled, volume };
 }
 
-/* ───────────────────────── Intro (Cinematic Boot Sequence) ───────────────────────── */
-const BOOT = [
-  'SENTINEL // CORE_V4.9  ▸ INITIALIZING ORBITAL TELEMETRY',
-  'SCANNER  // SECTOR 07  ▸ PLANETARY FRACTURE DETECTED',
-  'FORECAST // CRITICAL   ▸ 24:00:00 UNTIL TOTAL COLLAPSE',
-  'DIRECTIVE// PROTOCOL   ▸ SUMMON BUILDERS TO JAIPUR',
-];
-
+/* ───────────────────────── Intro (Runic Hexagram Entry Gate) ───────────────────────── */
 export function Intro({ audio, onEnter }) {
-  const [lines, setLines] = useState(reducedMotion ? BOOT.length : 0);
+  const [ready, setReady] = useState(reducedMotion);
   const [leaving, setLeaving] = useState(false);
-  const ready = lines >= BOOT.length;
   const firstBtn = useRef(null);
 
   useEffect(() => {
     lockScroll(true);
     if (reducedMotion) return undefined;
-    const ids = BOOT.map((_, i) => setTimeout(() => setLines(i + 1), 220 + i * 310));
-    return () => ids.forEach(clearTimeout);
+    const id = setTimeout(() => setReady(true), 650);
+    return () => clearTimeout(id);
   }, []);
 
   useEffect(() => { if (ready) firstBtn.current?.focus({ preventScroll: true }); }, [ready]);
@@ -48,20 +38,26 @@ export function Intro({ audio, onEnter }) {
   return (
     <div className={`intro${leaving ? ' is-leaving' : ''}`} role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div className="intro__inner">
-        <p className="intro__kicker">INCOMING TRANSMISSION · JAGANNATH UNIVERSITY</p>
-        <p className="intro__brand" id="intro-title">DEVSUMMIT <span>2026</span></p>
-        <ol className="intro__log" aria-live="polite">
-          {BOOT.slice(0, lines).map((l) => <li key={l}>{l}</li>)}
-        </ol>
+        <div className="intro__seal" aria-hidden="true">
+          <svg viewBox="0 0 160 160" fill="none">
+            <circle cx="80" cy="80" r="72" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" opacity="0.55" />
+            <circle cx="80" cy="80" r="56" stroke="currentColor" strokeWidth="1.2" opacity="0.85" />
+            <polygon points="80,18 134,111 26,111" stroke="currentColor" strokeWidth="1.2" opacity="0.8" />
+            <polygon points="80,142 26,49 134,49" stroke="var(--accent-2)" strokeWidth="1.2" opacity="0.7" />
+            <circle cx="80" cy="80" r="8" fill="currentColor" opacity="0.9" />
+          </svg>
+        </div>
+        <p className="intro__kicker">JAGANNATH UNIVERSITY · 1–2 MAY 2026</p>
+        <p className="intro__brand" id="intro-title">DevSummit <span>2026</span></p>
+        <p className="intro__sub">Twenty-four hours before collapse. Scroll drives the film.</p>
         <div className={`intro__actions${ready ? ' is-ready' : ''}`}>
-          <button ref={firstBtn} type="button" className="btn btn--primary" onClick={() => enter(true)} disabled={!ready}>
-            <Icon name="soundOn" size={18} /> Enter with sound
+          <button ref={firstBtn} type="button" className="btn btn--primary btn--pill" onClick={() => enter(true)} disabled={!ready}>
+            <Icon name="soundOn" size={16} /> Enter with sound
           </button>
-          <button type="button" className="btn btn--ghost" onClick={() => enter(false)} disabled={!ready}>
-            Enter without sound
+          <button type="button" className="btn btn--ghost btn--pill" onClick={() => enter(false)} disabled={!ready}>
+            Enter in silence
           </button>
         </div>
-        <p className="intro__hint">Scroll drives the 3D story. Headphones recommended, never required.</p>
       </div>
     </div>
   );
@@ -73,7 +69,7 @@ export function Nav({ audio }) {
   const [scrolled, setScrolled] = useState(false);
   const { index } = useStory();
   const activeId = `#${CHAPTERS[index]?.id ?? 'top'}`;
-  const soundOn = useAudioEnabled(audio);
+  const { enabled: soundOn, volume } = useAudioState(audio);
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 36);
@@ -106,7 +102,7 @@ export function Nav({ audio }) {
             <img src="/naac.webp" alt="NAAC" width="40" height="40" loading="lazy" />
             <img src="/iic.webp" alt="IIC" width="97" height="40" loading="lazy" />
           </span>
-          <span className="nav__wordmark" aria-hidden="true">DS<em>26</em></span>
+          <span className="nav__wordmark" aria-hidden="true">DEVSUMMIT <em>26</em></span>
         </a>
 
         <nav className="nav__links" aria-label="Main navigation">
@@ -122,18 +118,35 @@ export function Nav({ audio }) {
         </nav>
 
         <div className="nav__actions">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => audio.toggle()}
-            aria-pressed={soundOn}
-            aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
-            title={soundOn ? 'Sound on' : 'Sound off'}
-          >
-            <Icon name={soundOn ? 'soundOn' : 'soundOff'} />
-            <span className={`eq${soundOn ? ' is-on' : ''}`} aria-hidden="true"><i /><i /><i /></span>
-          </button>
-          <a className="btn btn--primary btn--sm nav__register" href={REGISTER_URL} target="_blank" rel="noopener noreferrer">
+          <div className={`audio-ctrl${soundOn ? ' is-on' : ''}`}>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => audio.toggle()}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? 'Mute soundtrack' : 'Enable soundtrack'}
+              title={soundOn ? 'Sound on' : 'Sound off'}
+            >
+              <Icon name={soundOn ? 'soundOn' : 'soundOff'} />
+              <span className={`eq${soundOn ? ' is-on' : ''}`} aria-hidden="true"><i /><i /><i /></span>
+            </button>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={soundOn ? volume : 0}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (v > 0 && !soundOn) audio.enable();
+                audio.setVolume(v);
+              }}
+              aria-label="Soundtrack volume"
+              className="audio-ctrl__vol"
+            />
+          </div>
+
+          <a className="btn btn--primary btn--sm btn--pill nav__register" href={REGISTER_URL} target="_blank" rel="noopener noreferrer">
             Register
           </a>
           <button
@@ -152,7 +165,7 @@ export function Nav({ audio }) {
       <div className={`drawer-backdrop${open ? ' is-open' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
       <aside id="drawer" className={`drawer${open ? ' is-open' : ''}`} aria-label="Menu" aria-hidden={!open} inert={!open ? '' : undefined}>
         <div className="drawer__head">
-          <p className="drawer__kicker">MISSION NAVIGATION</p>
+          <p className="drawer__kicker">CHAPTER NAVIGATION</p>
           <button type="button" className="icon-btn drawer__close" onClick={() => setOpen(false)} aria-label="Close menu">
             <Icon name="close" />
           </button>
@@ -173,7 +186,7 @@ export function Nav({ audio }) {
             </a>
           </li>
         </ul>
-        <a className="btn btn--primary drawer__register" href={REGISTER_URL} target="_blank" rel="noopener noreferrer">
+        <a className="btn btn--primary btn--pill drawer__register" href={REGISTER_URL} target="_blank" rel="noopener noreferrer">
           Register now
         </a>
         <p className="drawer__foot">DevSummit 2026 · 1–2 May · Jaipur</p>

@@ -255,6 +255,11 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
     planet.userData = { belt, orbitRing1, orbitRing2 };
   }
 
+  const targetAccent = new THREE.Color(COLORS.emerald);
+  const targetAccent2 = new THREE.Color(COLORS.ember);
+  const baseEmerald = C(COLORS.emerald);
+  const basePhosphor = C(COLORS.phosphor);
+
   // ───────────────────────── Holographic Cyber-Warden (Initiation Chapter) ─────────────────────────
   const wardenGroup = new THREE.Group();
   wardenGroup.position.copy(WARDEN_POS);
@@ -265,6 +270,21 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
     const wardenPlane = new THREE.Mesh(track(new THREE.PlaneGeometry(8.6, 11.4)), wardenMat);
     wardenPlane.position.y = 0.4;
     wardenGroup.add(wardenPlane);
+
+    // Rotating 3D Arcane Hexagram Rune Circle (inspired by Doom throne seal)
+    const hexGroup = new THREE.Group();
+    const triPts = (offset) => {
+      const pts = [];
+      for (let i = 0; i <= 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + offset;
+        pts.push(new THREE.Vector3(Math.cos(a) * 3.8, Math.sin(a) * 3.8, 0));
+      }
+      return track(new THREE.BufferGeometry().setFromPoints(pts));
+    };
+    const hexMat = track(new THREE.LineBasicMaterial({ color: COLORS.phosphor, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending }));
+    hexGroup.add(new THREE.Line(triPts(Math.PI / 2), hexMat), new THREE.Line(triPts(-Math.PI / 2), hexMat));
+    hexGroup.position.set(0, 0.9, -0.6);
+    wardenGroup.add(hexGroup);
 
     // 3D concentric holographic rings orbiting behind the Warden
     const wRingMat = track(new THREE.MeshBasicMaterial({ color: COLORS.emerald, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -284,7 +304,7 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
     ped.position.y = GROUND_Y - WARDEN_POS.y + 0.06;
     wardenGroup.add(ped);
 
-    wardenGroup.userData = { mat: wardenMat, wRing1, wRing2, plane: wardenPlane };
+    wardenGroup.userData = { mat: wardenMat, wRing1, wRing2, hexGroup, plane: wardenPlane };
   }
 
   // ───────────────────────── Ground grid ─────────────────────────
@@ -778,10 +798,18 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
       camera.fov = fov;
       camera.updateProjectionMatrix();
 
-      // Story-wide state: the world heals as the story advances
+      // Story-wide state: smooth per-chapter palette morphing (NOT green everywhere!)
+      const ch = story.chapters[story.index];
+      if (ch && ch.accent) targetAccent.set(ch.accent);
+      if (ch && ch.accent2) targetAccent2.set(ch.accent2);
+      const colorK = Math.min(1, dt * 2.6);
+      uniforms.uEmerald.value.lerp(targetAccent, colorK);
+      uniforms.uEmber.value.lerp(targetAccent2, colorK);
+      uniforms.uPhosphor.value.lerp(basePhosphor.clone().lerp(targetAccent, 0.55), colorK);
+
       const g = story.global;
       uniforms.uCorruption.value = 1 - Math.min(1, Math.max(0, (g - 0.08) / 0.82));
-      const shot = story.chapters[story.index].shot;
+      const shot = ch.shot;
       const cityTarget = shot === 'orbit' ? 0 : shot === 'descent' ? Math.max(0, (story.progress - 0.15) / 0.85) : 1;
       uniforms.uCity.value += (cityTarget - uniforms.uCity.value) * Math.min(1, dt * 3);
       cityMesh.visible = uniforms.uCity.value > 0.01;
@@ -798,6 +826,7 @@ export function createWorld(canvas, { mobile = false, reducedMotion = false } = 
         wu.plane.position.y = 0.4 + Math.sin(time * 1.4) * 0.22;
         wu.wRing1.rotation.z = time * 0.35;
         wu.wRing2.rotation.z = -time * 0.25;
+        wu.hexGroup.rotation.z = -time * 0.18;
       }
 
       // Doomsday Citadel backdrop visibility (peaks in pole, monoliths, skyline)

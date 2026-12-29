@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Intro, Nav, StoryRail, Subtitles } from './components/Chrome.jsx';
-import { Hero, About, Countdown, Themes, Merch, Timeline, Prizes, Sponsors, People, Faq, Footer } from './components/Sections.jsx';
+import CustomCursor from './components/CustomCursor.jsx';
+import { Hero, Marquee, About, Countdown, Themes, Merch, Timeline, Prizes, Sponsors, People, Faq, Footer } from './components/Sections.jsx';
 import { startEngine, reducedMotion } from './engine.js';
 import { createAudio } from './audio.js';
 
@@ -49,8 +50,6 @@ export default function App() {
     return () => { cancelled = true; stop(); };
   }, [audio]);
 
-  // Returning visitors in the same session skip the intro but keep their sound choice off
-  // until they press the sound button (browsers require a gesture to start audio).
   const onEnter = () => {
     setEntered(true);
     try { sessionStorage.setItem('devsummit-entered', '1'); } catch { /* storage unavailable */ }
@@ -60,12 +59,14 @@ export default function App() {
     <>
       <canvas ref={canvasRef} className={`stage${webgl ? '' : ' is-hidden'}`} aria-hidden="true" />
       <div className="atmos" aria-hidden="true" />
+      <CustomCursor />
       {!entered && <Intro audio={audio} onEnter={onEnter} />}
       <a className="skip" href="#about">Skip to event details</a>
       <Nav audio={audio} />
       <StoryRail audio={audio} />
       <main>
         <Hero />
+        <Marquee />
         <About />
         <Countdown />
         <Themes />
